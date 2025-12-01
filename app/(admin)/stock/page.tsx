@@ -16,7 +16,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table"
-import { Toaster, toast } from "react-hot-toast"
+import { toast } from "react-hot-toast"
 import {
   ChevronDown,
   MoreHorizontal,
@@ -68,6 +68,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
+import Image from "next/image"
 
 // Types
 type Stock = {
@@ -78,6 +79,7 @@ type Stock = {
   minimumStock: number
   currentStock: number
   isActive: boolean
+  imageUrl?: string
   createdAt: string
   updatedAt: string
 }
@@ -506,7 +508,6 @@ export default function StockManagementPage() {
   // Render
   return (
     <div className="container mx-auto py-10">
-      <Toaster position="top-right" />
       <Card className="mb-8">
         <CardHeader>
           <CardTitle className="text-2xl font-bold flex items-center">
@@ -580,10 +581,10 @@ export default function StockManagementPage() {
                     <Plus className="mr-2 h-4 w-4" /> Add Stock
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-[425px] bg-[#662b9e] border-2 border-[#932b9e] text-white">
                   <DialogHeader>
-                    <DialogTitle>{selectedStock ? "Edit Stock" : "Add New Stock"}</DialogTitle>
-                    <DialogDescription>
+                    <DialogTitle className="text-white">{selectedStock ? "Edit Stock" : "Add New Stock"}</DialogTitle>
+                    <DialogDescription className="text-white/80">
                       {selectedStock ? "Edit the details of the selected stock." : "Add a new stock to your inventory."}
                     </DialogDescription>
                   </DialogHeader>
@@ -597,9 +598,9 @@ export default function StockManagementPage() {
                         name="name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Name</FormLabel>
+                            <FormLabel className="text-white">Name</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -610,16 +611,16 @@ export default function StockManagementPage() {
                         name="categoryId"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Category</FormLabel>
+                            <FormLabel className="text-white">Category</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
-                                <SelectTrigger>
+                                <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                                   <SelectValue placeholder="Select a category" />
                                 </SelectTrigger>
                               </FormControl>
-                              <SelectContent>
+                              <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                                 {categories.map((category) => (
-                                  <SelectItem key={category._id} value={category._id}>
+                                  <SelectItem key={category._id} value={category._id} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                                     {category.name}
                                   </SelectItem>
                                 ))}
@@ -634,17 +635,17 @@ export default function StockManagementPage() {
                         name="unit"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Unit</FormLabel>
+                            <FormLabel className="text-white">Unit</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
-                                <SelectTrigger>
+                                <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                                   <SelectValue placeholder="Select a unit" />
                                 </SelectTrigger>
                               </FormControl>
-                              <SelectContent>
+                              <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                                 {["kg", "g", "liter", "ml", "piece", "box", "pack", "tray", "bottle", "can"].map(
                                   (unit) => (
-                                    <SelectItem key={unit} value={unit}>
+                                    <SelectItem key={unit} value={unit} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                                       {unit}
                                     </SelectItem>
                                   ),
@@ -660,12 +661,17 @@ export default function StockManagementPage() {
                         name="minimumStock"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Minimum Stock</FormLabel>
+                            <FormLabel className="text-white">Minimum Stock</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(Number.parseInt(e.target.value))}
+                                value={isNaN(field.value) ? "" : field.value}
+                                onChange={(e) => {
+                                  const value = e.target.value === "" ? 0 : Number.parseInt(e.target.value, 10)
+                                  field.onChange(isNaN(value) ? 0 : value)
+                                }}
+                                className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                               />
                             </FormControl>
                             <FormMessage />
@@ -677,12 +683,17 @@ export default function StockManagementPage() {
                         name="currentStock"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Current Stock</FormLabel>
+                            <FormLabel className="text-white">Current Stock</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(Number.parseInt(e.target.value))}
+                                value={isNaN(field.value) ? "" : field.value}
+                                onChange={(e) => {
+                                  const value = e.target.value === "" ? 0 : Number.parseInt(e.target.value, 10)
+                                  field.onChange(isNaN(value) ? 0 : value)
+                                }}
+                                className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                               />
                             </FormControl>
                             <FormMessage />
@@ -719,56 +730,31 @@ export default function StockManagementPage() {
           ) : isGridView ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {table.getRowModel().rows.map((row) => (
-                <Card key={row.id} className="hover:shadow-lg transition-shadow duration-300">
-                  <CardHeader>
-                    <CardTitle className="flex items-center justify-between">
-                      <div className="flex items-center">
-                        <Package className="mr-2 h-5 w-5" />
-                        {row.getValue("name")}
-                      </div>
+                <Card key={row.id} className="hover:shadow-lg transition-shadow duration-300 overflow-hidden">
+                  {/* Image Section */}
+                  <div className="relative w-full h-48 overflow-hidden">
+                    <Image
+                      src={row.original.imageUrl || "/placeholder.svg"}
+                      alt={row.getValue("name") as string}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    />
+                    <div className="absolute top-2 right-2">
                       <Badge
                         variant={row.original.currentStock > row.original.minimumStock ? "success" : "destructive"}
                       >
                         {row.original.currentStock > row.original.minimumStock ? "In Stock" : "Low Stock"}
                       </Badge>
-                    </CardTitle>
-                    <CardDescription>
-                      Category: {categories.find((cat) => cat._id === row.getValue("categoryId"))?.name || "Unknown"}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <DollarSign className="mr-2 h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">Unit:</span> {row.getValue("unit")}
-                        </div>
-                        <div className="flex items-center">
-                          <BarChart2 className="mr-2 h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">Min Stock:</span> {row.getValue("minimumStock")}
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <ShoppingCart className="mr-2 h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">Current Stock:</span> {row.getValue("currentStock")}
-                        </div>
-                        <div className="flex items-center">
-                          <TrendingUp className="mr-2 h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">Total Cost:</span>{" "}
-                          {calculateTotalCost(row.original._id).toLocaleString("en-ET", {
-                            style: "currency",
-                            currency: "ETB",
-                          })}
-                        </div>
-                      </div>
-                      <Progress
-                        value={(row.original.currentStock / row.original.minimumStock) * 100}
-                        className="w-full"
-                      />
                     </div>
-                  </CardContent>
-                  <CardFooter className="flex justify-between">
+                  </div>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <Package className="mr-2 h-5 w-5" />
+                      {row.getValue("name")}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardFooter className="flex justify-between gap-2">
                     <Button variant="outline" size="sm" onClick={() => handleViewStockDetail(row.original)}>
                       <Eye className="mr-2 h-4 w-4" />
                       View
@@ -851,10 +837,10 @@ export default function StockManagementPage() {
         </CardContent>
       </Card>
       <Dialog open={isAddPurchaseOpen} onOpenChange={setIsAddPurchaseOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] bg-[#662b9e] border-2 border-[#932b9e]">
           <DialogHeader>
-            <DialogTitle>Add Purchase</DialogTitle>
-            <DialogDescription>Add a new purchase for the selected stock.</DialogDescription>
+            <DialogTitle className="text-white">Add Purchase</DialogTitle>
+            <DialogDescription className="text-white/80">Add a new purchase for the selected stock.</DialogDescription>
           </DialogHeader>
           <Form {...purchaseForm}>
             <form onSubmit={purchaseForm.handleSubmit(handleSubmitPurchase)} className="space-y-8">
@@ -863,16 +849,16 @@ export default function StockManagementPage() {
                 name="stockId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Stock</FormLabel>
+                    <FormLabel className="text-white">Stock</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                           <SelectValue placeholder="Select a stock" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                         {stocks.map((stock) => (
-                          <SelectItem key={stock._id} value={stock._id}>
+                          <SelectItem key={stock._id} value={stock._id} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                             {stock.name}
                           </SelectItem>
                         ))}
@@ -887,9 +873,9 @@ export default function StockManagementPage() {
                 name="purchaseDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Purchase Date</FormLabel>
+                    <FormLabel className="text-white">Purchase Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input type="date" {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -900,12 +886,17 @@ export default function StockManagementPage() {
                 name="quantity"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Quantity</FormLabel>
+                    <FormLabel className="text-white">Quantity</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         {...field}
-                        onChange={(e) => field.onChange(Number.parseInt(e.target.value))}
+                        value={isNaN(field.value) ? "" : field.value}
+                        onChange={(e) => {
+                          const value = e.target.value === "" ? 0 : Number.parseInt(e.target.value, 10)
+                          field.onChange(isNaN(value) ? 0 : value)
+                        }}
+                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                       />
                     </FormControl>
                     <FormMessage />
@@ -917,13 +908,18 @@ export default function StockManagementPage() {
                 name="unitPrice"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Unit Price (ETB)</FormLabel>
+                    <FormLabel className="text-white">Unit Price (ETB)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         step="0.01"
                         {...field}
-                        onChange={(e) => field.onChange(Number.parseFloat(e.target.value))}
+                        value={isNaN(field.value) ? "" : field.value}
+                        onChange={(e) => {
+                          const value = e.target.value === "" ? 0 : Number.parseFloat(e.target.value)
+                          field.onChange(isNaN(value) ? 0 : value)
+                        }}
+                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                       />
                     </FormControl>
                     <FormMessage />
@@ -935,9 +931,9 @@ export default function StockManagementPage() {
                 name="supplier"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Supplier</FormLabel>
+                    <FormLabel className="text-white">Supplier</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -949,9 +945,9 @@ export default function StockManagementPage() {
         </DialogContent>
       </Dialog>
       <Dialog open={isStockDetailOpen} onOpenChange={setIsStockDetailOpen}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-4xl bg-[#662b9e] border-2 border-[#932b9e]">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold flex items-center">
+            <DialogTitle className="text-2xl font-bold flex items-center text-white">
               <Package className="mr-2 h-6 w-6" />
               Stock Details
             </DialogTitle>
@@ -961,37 +957,37 @@ export default function StockManagementPage() {
               <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <h3 className="text-lg font-semibold flex items-center">
+                    <h3 className="text-lg font-semibold flex items-center text-white">
                       <Package className="mr-2 h-5 w-5" /> Name
                     </h3>
-                    <p>{selectedStock.name}</p>
+                    <p className="text-white/90">{selectedStock.name}</p>
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold flex items-center">
+                    <h3 className="text-lg font-semibold flex items-center text-white">
                       <Filter className="mr-2 h-5 w-5" /> Category
                     </h3>
-                    <p>{categories.find((cat) => cat._id === selectedStock.categoryId)?.name || "Unknown"}</p>
+                    <p className="text-white/90">{categories.find((cat) => cat._id === selectedStock.categoryId)?.name || "Unknown"}</p>
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold flex items-center">
+                    <h3 className="text-lg font-semibold flex items-center text-white">
                       <DollarSign className="mr-2 h-5 w-5" /> Unit
                     </h3>
-                    <p>{selectedStock.unit}</p>
+                    <p className="text-white/90">{selectedStock.unit}</p>
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold flex items-center">
+                    <h3 className="text-lg font-semibold flex items-center text-white">
                       <BarChart2 className="mr-2 h-5 w-5" /> Minimum Stock
                     </h3>
-                    <p>{selectedStock.minimumStock}</p>
+                    <p className="text-white/90">{selectedStock.minimumStock}</p>
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold flex items-center">
+                    <h3 className="text-lg font-semibold flex items-center text-white">
                       <ShoppingCart className="mr-2 h-5 w-5" /> Current Stock
                     </h3>
-                    <p>{selectedStock.currentStock}</p>
+                    <p className="text-white/90">{selectedStock.currentStock}</p>
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold flex items-center">
+                    <h3 className="text-lg font-semibold flex items-center text-white">
                       <AlertTriangle className="mr-2 h-5 w-5" /> Status
                     </h3>
                     <Badge
@@ -1002,60 +998,81 @@ export default function StockManagementPage() {
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold mb-2 flex items-center">
+                  <h3 className="text-xl font-semibold mb-2 flex items-center text-white">
                     <TrendingUp className="mr-2 h-6 w-6" /> Purchase History
                   </h3>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Quantity</TableHead>
-                        <TableHead>Unit Price (ETB)</TableHead>
-                        <TableHead>Supplier</TableHead>
-                        <TableHead>Total (ETB)</TableHead>
-                        <TableHead>Actions</TableHead>
+                  <Table className="bg-[#932b9e] text-white">
+                    <TableHeader className="bg-[#662b9e]">
+                      <TableRow className="border-[#662b9e]">
+                        <TableHead className="text-white">Date</TableHead>
+                        <TableHead className="text-white">Quantity</TableHead>
+                        <TableHead className="text-white">Unit Price (ETB)</TableHead>
+                        <TableHead className="text-white">Price Change</TableHead>
+                        <TableHead className="text-white">Supplier</TableHead>
+                        <TableHead className="text-white">Total (ETB)</TableHead>
+                        <TableHead className="text-white">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {purchases
                         .filter((purchase) => purchase.stockId === selectedStock._id)
-                        .map((purchase) => (
-                          <TableRow key={purchase._id}>
-                            <TableCell>{new Date(purchase.purchaseDate).toLocaleDateString()}</TableCell>
-                            <TableCell>{purchase.quantity}</TableCell>
-                            <TableCell>
-                              {purchase.unitPrice.toLocaleString("en-ET", { style: "currency", currency: "ETB" })}
-                            </TableCell>
-                            <TableCell>{purchase.supplier}</TableCell>
-                            <TableCell>
-                              {(purchase.quantity * purchase.unitPrice).toLocaleString("en-ET", {
-                                style: "currency",
-                                currency: "ETB",
-                              })}
-                            </TableCell>
-                            <TableCell>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeletePurchase(purchase._id)}
-                              >
-                                <Trash className="h-4 w-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                        .sort((a, b) => new Date(a.purchaseDate).getTime() - new Date(b.purchaseDate).getTime())
+                        .map((purchase, index, sortedPurchases) => {
+                          // Calculate price change compared to previous purchase
+                          const previousPurchase = index > 0 ? sortedPurchases[index - 1] : null;
+                          const priceChange = previousPurchase
+                            ? ((purchase.unitPrice - previousPurchase.unitPrice) / previousPurchase.unitPrice) * 100
+                            : null;
+                          const isNegative = priceChange !== null && priceChange < 0;
+                          const isPositive = priceChange !== null && priceChange > 0;
+                          
+                          return (
+                            <TableRow key={purchase._id} className="border-[#662b9e] hover:bg-[#932b9e]">
+                              <TableCell className="text-white/90">{new Date(purchase.purchaseDate).toLocaleDateString()}</TableCell>
+                              <TableCell className="text-white/90">{purchase.quantity}</TableCell>
+                              <TableCell className="text-white/90">
+                                {purchase.unitPrice.toLocaleString("en-ET", { style: "currency", currency: "ETB" })}
+                              </TableCell>
+                              <TableCell className="text-white/90">
+                                {priceChange !== null ? (
+                                  <span className={`font-semibold ${isNegative ? 'text-red-400' : isPositive ? 'text-green-400' : 'text-white/80'}`}>
+                                    {isNegative ? '' : '+'}{priceChange.toFixed(2)}%
+                                  </span>
+                                ) : (
+                                  <span className="text-white/50">—</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-white/90">{purchase.supplier}</TableCell>
+                              <TableCell className="text-white/90">
+                                {(purchase.quantity * purchase.unitPrice).toLocaleString("en-ET", {
+                                  style: "currency",
+                                  currency: "ETB",
+                                })}
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() => handleDeletePurchase(purchase._id)}
+                                >
+                                  <Trash className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
                     </TableBody>
                   </Table>
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold mb-2 flex items-center">
+                  <h3 className="text-xl font-semibold mb-2 flex items-center text-white">
                     <BarChart2 className="mr-2 h-6 w-6" /> Stock Level
                   </h3>
                   <Progress
                     value={(selectedStock.currentStock / selectedStock.minimumStock) * 100}
                     className="w-full"
                   />
-                  <p className="text-sm text-muted-foreground mt-2">
+                  <p className="text-sm text-white/80 mt-2">
                     Current stock level: {((selectedStock.currentStock / selectedStock.minimumStock) * 100).toFixed(2)}%
                     of minimum stock
                   </p>
@@ -1066,15 +1083,15 @@ export default function StockManagementPage() {
         </DialogContent>
       </Dialog>
       <Dialog open={isDeleteWarningOpen} onOpenChange={setIsDeleteWarningOpen}>
-        <DialogContent>
+        <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
           <DialogHeader>
-            <DialogTitle>Confirm Delete</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-white">Confirm Delete</DialogTitle>
+            <DialogDescription className="text-white/80">
               Are you sure you want to delete this purchase? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end space-x-2">
-            <Button variant="outline" onClick={() => setIsDeleteWarningOpen(false)}>
+            <Button variant="outline" onClick={() => setIsDeleteWarningOpen(false)} className="bg-[#932b9e] border-[#662b9e] text-white hover:bg-[#662b9e]">
               Cancel
             </Button>
             <Button variant="destructive" onClick={confirmDeletePurchase}>

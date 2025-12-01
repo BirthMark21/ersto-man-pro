@@ -422,14 +422,14 @@ export default function StockCategoriesPage() {
         </Card>
 
         <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-          <DialogContent>
+          <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle>Create New Stock Category</DialogTitle>
+              <DialogTitle className="text-white">Create New Stock Category</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleCreate}>
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="name">Name</Label>
+                  <Label htmlFor="name" className="text-white">Name</Label>
                   <Input
                     id="name"
                     value={newCategory.name}
@@ -437,10 +437,11 @@ export default function StockCategoriesPage() {
                       setNewCategory({ ...newCategory, name: e.target.value })
                     }
                     required
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description" className="text-white">Description</Label>
                   <Textarea
                     id="description"
                     value={newCategory.description}
@@ -451,6 +452,7 @@ export default function StockCategoriesPage() {
                       })
                     }
                     required
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   />
                 </div>
                 <div className="flex items-center space-x-2">
@@ -461,10 +463,10 @@ export default function StockCategoriesPage() {
                       setNewCategory({ ...newCategory, isActive: checked })
                     }
                   />
-                  <Label htmlFor="isActive">Active</Label>
+                  <Label htmlFor="isActive" className="text-white">Active</Label>
                 </div>
                 <div>
-                  <Label htmlFor="tags">Tags (comma-separated)</Label>
+                  <Label htmlFor="tags" className="text-white">Tags (comma-separated)</Label>
                   <Input
                     id="tags"
                     value={newCategory.tags.join(", ")}
@@ -476,6 +478,7 @@ export default function StockCategoriesPage() {
                           .map((tag) => tag.trim()),
                       })
                     }
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   />
                 </div>
               </div>
@@ -492,14 +495,14 @@ export default function StockCategoriesPage() {
         </Dialog>
 
         <Dialog open={isUpdateModalOpen} onOpenChange={setIsUpdateModalOpen}>
-          <DialogContent>
+          <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle>Update Stock Category</DialogTitle>
+              <DialogTitle className="text-white">Update Stock Category</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleUpdate}>
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="updateName">Name</Label>
+                  <Label htmlFor="updateName" className="text-white">Name</Label>
                   <Input
                     id="updateName"
                     value={updatedCategory.name}
@@ -510,10 +513,11 @@ export default function StockCategoriesPage() {
                       })
                     }
                     required
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="updateDescription">Description</Label>
+                  <Label htmlFor="updateDescription" className="text-white">Description</Label>
                   <Textarea
                     id="updateDescription"
                     value={updatedCategory.description}
@@ -524,6 +528,7 @@ export default function StockCategoriesPage() {
                       })
                     }
                     required
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   />
                 </div>
                 <div className="flex items-center space-x-2">
@@ -537,10 +542,10 @@ export default function StockCategoriesPage() {
                       })
                     }
                   />
-                  <Label htmlFor="updateIsActive">Active</Label>
+                  <Label htmlFor="updateIsActive" className="text-white">Active</Label>
                 </div>
                 <div>
-                  <Label htmlFor="updateTags">Tags (comma-separated)</Label>
+                  <Label htmlFor="updateTags" className="text-white">Tags (comma-separated)</Label>
                   <Input
                     id="updateTags"
                     value={updatedCategory.tags?.join(", ") || ""}
@@ -552,6 +557,7 @@ export default function StockCategoriesPage() {
                           .map((tag) => tag.trim()),
                       })
                     }
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   />
                 </div>
               </div>
@@ -568,11 +574,11 @@ export default function StockCategoriesPage() {
         </Dialog>
 
         <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-          <DialogContent>
+          <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e]">
             <DialogHeader>
-              <DialogTitle>Delete Stock Category</DialogTitle>
+              <DialogTitle className="text-white">Delete Stock Category</DialogTitle>
             </DialogHeader>
-            <DialogDescription>
+            <DialogDescription className="text-white/80">
               Are you sure you want to delete this stock category? This action
               cannot be undone.
             </DialogDescription>
@@ -596,19 +602,19 @@ export default function StockCategoriesPage() {
         </Dialog>
 
         <Dialog open={isViewModalOpen} onOpenChange={setIsViewModalOpen}>
-          <DialogContent className="max-h-[80vh] overflow-y-auto">
+          <DialogContent className="max-h-[80vh] overflow-y-auto bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle>Stock Category Details</DialogTitle>
+              <DialogTitle className="text-white">Stock Category Details</DialogTitle>
             </DialogHeader>
             {selectedCategory && (
               <div className="space-y-4">
                 <div>
-                  <Label>Name</Label>
-                  <p className="mt-1">{selectedCategory.name}</p>
+                  <Label className="text-white">Name</Label>
+                  <p className="mt-1 text-white/90">{selectedCategory.name}</p>
                 </div>
                 <div>
-                  <Label>Description</Label>
-                  <p className="mt-1">{selectedCategory.description}</p>
+                  <Label className="text-white">Description</Label>
+                  <p className="mt-1 text-white/90">{selectedCategory.description}</p>
                 </div>
                 <div>
                   <Label>Status</Label>

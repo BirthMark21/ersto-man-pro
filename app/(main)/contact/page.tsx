@@ -65,8 +65,8 @@ export default function ContactPage() {
             {/* Contact Form Section */}
             <div className="p-8 space-y-6">
               <div className="space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">Get in Touch</h1>
-                <p className="text-muted-foreground">
+                <h1 className="text-3xl font-bold tracking-tight text-white">Get in Touch</h1>
+                <p className="text-white/95">
                   We'd love to hear from you. Fill out this form and we'll get back to you shortly.
                 </p>
               </div>
@@ -110,26 +110,26 @@ export default function ContactPage() {
               </div>
               <div className="p-8 space-y-6">
                 <div className="space-y-2">
-                  <h3 className="text-xl font-semibold flex items-center">
-                    <Mail className="mr-2 h-5 w-5" /> Contact Info
+                  <h3 className="text-xl font-bold flex items-center text-white">
+                    <Mail className="mr-2 h-5 w-5 text-white" /> Contact Info
                   </h3>
-                  <p className="text-muted-foreground">info@manyazewal.com</p>
-                  <p className="text-muted-foreground">0987209020</p>
+                  <p className="text-white font-bold text-base">info@manyazewal.com</p>
+                  <p className="text-white font-bold text-base">0987209020</p>
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-xl font-semibold flex items-center">
-                    <Clock className="mr-2 h-5 w-5" /> Opening Hours
+                  <h3 className="text-xl font-bold flex items-center text-white">
+                    <Clock className="mr-2 h-5 w-5 text-white" /> Opening Hours
                   </h3>
-                  <p className="text-muted-foreground">Mon - Fri: 9:00 AM - 9:00 PM</p>
-                  <p className="text-muted-foreground">Sat - Sun: 9:00 AM - 9:00 PM</p>
+                  <p className="text-white font-bold text-base">Mon - Fri: 9:00 AM - 9:00 PM</p>
+                  <p className="text-white font-bold text-base">Sat - Sun: 9:00 AM - 9:00 PM</p>
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-xl font-semibold flex items-center">
-                    <Phone className="mr-2 h-5 w-5" /> Address
+                  <h3 className="text-xl font-bold flex items-center text-white">
+                    <Phone className="mr-2 h-5 w-5 text-white" /> Address
                   </h3>
-                  <p className="text-muted-foreground">Manyazewal Eshetu Gibi</p>
-                  <p className="text-muted-foreground">Back of Selam City Mall, Bole</p>
-                  <p className="text-muted-foreground">Addis Ababa, Ethiopia</p>
+                  <p className="text-white font-bold text-base">Manyazewal Eshetu Gibi</p>
+                  <p className="text-white font-bold text-base">Back of Selam City Mall, Bole</p>
+                  <p className="text-white font-bold text-base">Addis Ababa, Ethiopia</p>
                 </div>
               </div>
             </div>

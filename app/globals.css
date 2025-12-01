@@ -3,96 +3,1219 @@
 @tailwind utilities;
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Times New Roman', Times, serif;
+}
+
+/* Enhanced Animations and Transitions */
+@layer utilities {
+  /* Smooth transitions for all interactive elements */
+  * {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
+  }
+
+  /* Enhanced hover effects */
+  .hover-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3), 0 6px 12px rgba(26, 58, 90, 0.4);
+  }
+
+  /* Glow effects */
+  .glow-effect {
+    box-shadow: 0 0 20px rgba(102, 43, 158, 0.3), 0 0 40px rgba(102, 43, 158, 0.2);
+  }
+
+  .glow-effect:hover {
+    box-shadow: 0 0 30px rgba(102, 43, 158, 0.5), 0 0 60px rgba(102, 43, 158, 0.3);
+  }
+
+  /* Pulse animation */
+  @keyframes pulse-glow {
+    0%, 100% {
+      box-shadow: 0 0 20px rgba(102, 43, 158, 0.3);
+    }
+    50% {
+      box-shadow: 0 0 40px rgba(102, 43, 158, 0.6);
+    }
+  }
+
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  /* Shimmer effect */
+  @keyframes shimmer {
+    0% {
+      background-position: -1000px 0;
+    }
+    100% {
+      background-position: 1000px 0;
+    }
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.1),
+      transparent
+    );
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Glass morphism effect */
+  .glass {
+    background: rgba(30, 74, 107, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Enhanced card hover */
+  .card-hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card-hover:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 
+      0 20px 40px rgba(0, 0, 0, 0.4),
+      0 10px 20px rgba(26, 58, 90, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
 }
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 20 14.3% 4.1%;
-    --card: 0 0% 100%;
-    --card-foreground: 20 14.3% 4.1%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 20 14.3% 4.1%;
-    --primary: 24 9.8% 10%;
-    --primary-foreground: 60 9.1% 97.8%;
-    --secondary: 60 4.8% 95.9%;
-    --secondary-foreground: 24 9.8% 10%;
-    --muted: 60 4.8% 95.9%;
-    --muted-foreground: 25 5.3% 44.7%;
-    --accent: 60 4.8% 95.9%;
-    --accent-foreground: 24 9.8% 10%;
+    --background: 271 57% 39%;
+    --foreground: 0 0% 100%;
+    --card: 293 57% 39%;
+    --card-foreground: 0 0% 100%;
+    --popover: 271 57% 39%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 271 57% 39%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 271 57% 39%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 271 57% 39%;
+    --muted-foreground: 0 0% 100%;
+    --accent: 271 57% 39%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 60 9.1% 97.8%;
-    --border: 20 5.9% 90%;
-    --input: 20 5.9% 90%;
-    --ring: 20 14.3% 4.1%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 271 55% 42%;
+    --input: 271 57% 39%;
+    --ring: 271 57% 39%;
+    --chart-1: 271 57% 39%;
+    --chart-2: 280 55% 42%;
+    --chart-3: 260 58% 35%;
+    --chart-4: 290 52% 45%;
+    --chart-5: 250 60% 32%;
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-    --color-1: 0 100% 63%;
-    --color-2: 270 100% 63%;
-    --color-3: 210 100% 63%;
-    --color-4: 195 100% 63%;
-    --color-5: 90 100% 63%;
+    --sidebar-background: 271 57% 39%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 271 57% 39%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 271 57% 39%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 271 57% 39%;
+    --sidebar-ring: 271 57% 39%;
+    --color-1: 271 57% 39%;
+    --color-2: 280 55% 42%;
+    --color-3: 260 58% 35%;
+    --color-4: 290 52% 45%;
+    --color-5: 250 60% 32%;
   }
   .dark {
-    --background: 20 14.3% 4.1%;
-    --foreground: 60 9.1% 97.8%;
-    --card: 20 14.3% 4.1%;
-    --card-foreground: 60 9.1% 97.8%;
-    --popover: 20 14.3% 4.1%;
-    --popover-foreground: 60 9.1% 97.8%;
-    --primary: 60 9.1% 97.8%;
-    --primary-foreground: 24 9.8% 10%;
-    --secondary: 12 6.5% 15.1%;
-    --secondary-foreground: 60 9.1% 97.8%;
-    --muted: 12 6.5% 15.1%;
-    --muted-foreground: 24 5.4% 63.9%;
-    --accent: 12 6.5% 15.1%;
-    --accent-foreground: 60 9.1% 97.8%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 60 9.1% 97.8%;
-    --border: 12 6.5% 15.1%;
-    --input: 12 6.5% 15.1%;
-    --ring: 24 5.7% 82.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --background: 270 30% 8%;
+    --foreground: 270 20% 95%;
+    --card: 270 25% 12%;
+    --card-foreground: 270 20% 95%;
+    --popover: 270 25% 12%;
+    --popover-foreground: 270 20% 95%;
+    --primary: 270 70% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 270 35% 18%;
+    --secondary-foreground: 270 20% 95%;
+    --muted: 270 30% 15%;
+    --muted-foreground: 270 15% 65%;
+    --accent: 280 50% 25%;
+    --accent-foreground: 270 20% 95%;
+    --destructive: 0 62.8% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 270 30% 20%;
+    --input: 270 30% 20%;
+    --ring: 270 70% 60%;
+    --chart-1: 270 70% 60%;
+    --chart-2: 280 65% 65%;
+    --chart-3: 260 75% 60%;
+    --chart-4: 290 60% 70%;
+    --chart-5: 250 70% 55%;
+    --sidebar-background: 271 57% 39%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 271 57% 39%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-    --color-1: 0 100% 63%;
-    --color-2: 270 100% 63%;
-    --color-3: 210 100% 63%;
-    --color-4: 195 100% 63%;
-    --color-5: 90 100% 63%;
+    --sidebar-accent: 271 57% 39%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 271 57% 39%;
+    --sidebar-ring: 271 57% 39%;
+    --color-1: 270 70% 60%;
+    --color-2: 280 65% 65%;
+    --color-3: 260 75% 60%;
+    --color-4: 290 60% 70%;
+    --color-5: 250 70% 55%;
   }
 }
 
+/* Purple Curtain Background Pattern */
 @layer base {
   * {
     @apply border-border;
   }
-  body {
-    @apply bg-background text-foreground;
+  
+  html {
+    font-family: 'Times New Roman', Times, serif;
+    min-height: 100%;
   }
+  
+  body {
+    @apply text-foreground;
+    font-family: 'Times New Roman', Times, serif;
+    min-height: 100vh;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: radial-gradient(ellipse at center, #1a3a5a 0%, #0f2a47 50%, #0a1929 100%) !important;
+    background-size: 100% 100%;
+    background-attachment: fixed;
+  }
+  
+  /* Override ALL white/gray backgrounds with dark blue gradient */
+  .bg-white,
+  .bg-background,
+  .bg-gray-50,
+  .bg-gray-100,
+  .bg-gray-200,
+  .bg-gray-300,
+  .bg-slate-50,
+  .bg-slate-100,
+  .bg-zinc-50,
+  .bg-zinc-100,
+  .bg-neutral-50,
+  .bg-neutral-100,
+  [class*="bg-white"],
+  [class*="bg-gray-50"],
+  [class*="bg-gray-100"],
+  [class*="bg-gray-200"],
+  [class*="bg-slate"],
+  [class*="bg-zinc"],
+  [class*="bg-neutral"],
+  /* Dark mode backgrounds - also make dark blue */
+  .dark\:bg-gray-950,
+  .dark\:bg-gray-900,
+  .dark\:bg-gray-800,
+  [class*="dark:bg-gray"],
+  [class*="dark:bg-slate"],
+  [class*="dark:bg-zinc"],
+  /* Muted background - dark blue */
+  .bg-muted,
+  [class*="bg-muted"] {
+    background: radial-gradient(ellipse at center, #1a3a5a 0%, #0f2a47 50%, #0a1929 100%) !important;
+    backdrop-filter: blur(4px);
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Gradient backgrounds - override to dark blue gradient */
+  [class*="bg-gradient"],
+  [class*="from-gray"],
+  [class*="via-white"],
+  [class*="to-gray"],
+  [class*="from-gray-50"],
+  [class*="via-white"],
+  [class*="to-gray-100"],
+  [class*="dark:from-gray-950"],
+  [class*="dark:via-gray-900"],
+  [class*="dark:to-gray-950"] {
+    background: radial-gradient(ellipse at center, #1a3a5a 0%, #0f2a47 50%, #0a1929 100%) !important;
+    color: #FFFFFF !important;
+  }
+  
+  /* Cards with dark blue - allow explicit bg-[#1e4a6b] to override */
+  /* Make cards highly visible with strong shadow for distinction */
+  .bg-card:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  [class*="rounded-xl"][class*="border"][class*="bg-card"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  div[class*="bg-card"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  [class*="bg-card"]:not([class*="bg-card-foreground"]):not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  [class*="rounded-xl"][class*="border"][class*="shadow"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  div[class*="rounded-xl"][class*="border"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]) {
+    background: #1e4a6b !important;
+    background-color: #1e4a6b !important;
+    backdrop-filter: blur(4px);
+    box-shadow: 
+      0 8px 16px rgba(0, 0, 0, 0.5),
+      0 4px 8px rgba(26, 58, 90, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+    border: 2px solid rgba(26, 58, 90, 0.7) !important;
+    border-color: rgba(26, 58, 90, 0.7) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Explicit card color override - ensure bg-[#1e4a6b] works and is NOT overridden */
+  [class*="bg-\[#1e4a6b\]"],
+  [class*="bg-[#1e4a6b]"],
+  div[class*="bg-\[#1e4a6b\]"],
+  div[class*="bg-[#1e4a6b]"],
+  [class*="Card"][class*="bg-\[#1e4a6b\]"],
+  [class*="Card"][class*="bg-[#1e4a6b]"] {
+    background-color: #1e4a6b !important;
+    background: #1e4a6b !important;
+    border: 2px solid #1a3a5a !important;
+    border-color: #1a3a5a !important;
+    box-shadow: 
+      0 8px 16px rgba(0, 0, 0, 0.5),
+      0 4px 8px rgba(26, 58, 90, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+  }
+  
+  /* Force Card components WITHOUT explicit bg-[#1e4a6b] to use dark blue theme */
+  [class*="Card"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]):not([class*="bg-transparent"]):not([class*="bg-white"]),
+  div[class*="rounded-lg"][class*="border"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]):not([class*="bg-transparent"]):not([class*="bg-white"]):not([class*="bg-background"]) {
+    background-color: #1e4a6b !important;
+    background: #1e4a6b !important;
+    border: 2px solid #1a3a5a !important;
+    border-color: #1a3a5a !important;
+    color: #FFFFFF !important;
+    box-shadow: 
+      0 8px 16px rgba(0, 0, 0, 0.5),
+      0 4px 8px rgba(26, 58, 90, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+  }
+  
+  /* Override CSS variable for cards - use dark blue */
+  :root {
+    --card: 210 40% 25% !important;
+  }
+  
+  /* Force card background using CSS variable override - catch any hsl(var(--card)) usage */
+  /* But exclude explicit bg-[#1e4a6b] classes */
+  [style*="--card"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  [class*="bg-card"][class*="rounded"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  [class*="bg-card"][class*="shadow"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  div[class*="rounded-xl"][class*="border"][class*="shadow"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  /* Target Card component specifically */
+  div[class*="rounded-xl"][class*="border"][class*="text-card-foreground"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]) {
+    background: #1e4a6b !important;
+    background-color: #1e4a6b !important;
+    box-shadow: 
+      0 8px 16px rgba(0, 0, 0, 0.5),
+      0 4px 8px rgba(26, 58, 90, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+    border: 2px solid rgba(26, 58, 90, 0.7) !important;
+  }
+  
+  /* Additional override for Tailwind's bg-card utility */
+  [class*="bg-card"]:not([class*="text-card"]):not([class*="bg-card-foreground"]):not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]) {
+    background-color: #1e4a6b !important;
+  }
+  
+  /* Ensure Card components from shadcn/ui are styled */
+  [class*="Card"][class*="rounded"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]),
+  div[class*="rounded-xl"][class*="border"][class*="bg-card"][class*="text-card-foreground"][class*="shadow"]:not([class*="bg-\[#1e4a6b\]"]):not([class*="bg-[#1e4a6b]"]) {
+    background: #1e4a6b !important;
+    background-color: #1e4a6b !important;
+    box-shadow: 
+      0 8px 16px rgba(0, 0, 0, 0.5),
+      0 4px 8px rgba(26, 58, 90, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+    border: 2px solid rgba(26, 58, 90, 0.7) !important;
+  }
+  
+  /* Ensure bg-card-foreground (text color) doesn't get the card background */
+  .bg-card-foreground {
+    background: transparent !important;
+  }
+  
+  /* Sidebar with single solid dark blue color - no mixed colors - FORCE ALL ELEMENTS */
+  .bg-sidebar,
+  [class*="bg-sidebar"],
+  [data-sidebar="sidebar"],
+  [data-sidebar="header"],
+  [data-sidebar="footer"],
+  [data-sidebar="group-label"],
+  [data-sidebar="menu"],
+  [data-sidebar="menu-item"],
+  [data-sidebar="menu-button"],
+  [data-sidebar="menu-sub"],
+  [data-sidebar="menu-sub-item"],
+  [data-sidebar="menu-sub-button"],
+  [class*="Sidebar"]:not([class*="Card"]):not([class*="Dialog"]),
+  [class*="SidebarHeader"],
+  [class*="SidebarFooter"],
+  [class*="SidebarGroup"],
+  [class*="SidebarContent"],
+  [class*="SidebarGroupLabel"],
+  [class*="SidebarMenu"],
+  [class*="SidebarMenuItem"],
+  [class*="SidebarMenuButton"],
+  [class*="SidebarMenuSub"],
+  [class*="SidebarMenuSubItem"],
+  [class*="SidebarMenuSubButton"] {
+    background: #1a3a5a !important;
+    background-color: #1a3a5a !important;
+    backdrop-filter: none !important;
+    border: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+  }
+  
+  /* Sidebar menu buttons - same solid color, no hover color change - ALL STATES */
+  [data-sidebar="menu-button"],
+  [data-sidebar="menu-sub-button"],
+  [class*="SidebarMenuButton"],
+  [class*="SidebarMenuSubButton"],
+  [data-sidebar="menu-button"]:hover,
+  [data-sidebar="menu-sub-button"]:hover,
+  [data-sidebar="menu-button"]:active,
+  [data-sidebar="menu-sub-button"]:active,
+  [data-sidebar="menu-button"]:focus,
+  [data-sidebar="menu-sub-button"]:focus,
+  [data-sidebar="menu-button"][data-active="true"],
+  [data-sidebar="menu-sub-button"][data-active="true"],
+  [data-sidebar="menu-button"][data-state="open"],
+  [data-sidebar="menu-sub-button"][data-state="open"],
+  [class*="SidebarMenuButton"]:hover,
+  [class*="SidebarMenuSubButton"]:hover,
+  [class*="SidebarMenuButton"]:active,
+  [class*="SidebarMenuSubButton"]:active,
+  [class*="SidebarMenuButton"]:focus,
+  [class*="SidebarMenuSubButton"]:focus,
+  [class*="SidebarMenuButton"][data-active="true"],
+  [class*="SidebarMenuSubButton"][data-active="true"],
+  [class*="SidebarMenuButton"][data-state="open"],
+  [class*="SidebarMenuSubButton"][data-state="open"] {
+    background-color: #1a3a5a !important;
+    background: #1a3a5a !important;
+  }
+  
+  /* Force sidebar-accent to be same color - ALL VARIATIONS */
+  [class*="bg-sidebar-accent"],
+  [class*="hover:bg-sidebar-accent"],
+  [class*="active:bg-sidebar-accent"],
+  [class*="focus:bg-sidebar-accent"],
+  [class*="data-[active]:bg-sidebar-accent"],
+  [class*="data-[state=open]:bg-sidebar-accent"] {
+    background-color: #1a3a5a !important;
+    background: #1a3a5a !important;
+  }
+  
+  /* Override any HSL color functions that might create different shades */
+  [style*="--sidebar"],
+  [style*="hsl(var(--sidebar"] {
+    background-color: #1a3a5a !important;
+    background: #1a3a5a !important;
+  }
+  
+  /* Remove any opacity or transparency */
+  [data-sidebar],
+  [class*="Sidebar"] {
+    opacity: 1 !important;
+  }
+  
+  /* Comprehensive text color overrides - using different shades for visibility */
+  
+  /* Main headings - purple */
+  h1, h2, h3, h4, h5, h6 {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Primary text - purple for main content */
+  .text-gray-900,
+  .text-gray-800,
+  .text-gray-700,
+  .text-foreground,
+  [class*="text-gray-900"],
+  [class*="text-gray-800"],
+  [class*="text-gray-700"],
+  [class*="text-black"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Secondary text - purple */
+  .text-gray-600,
+  .text-gray-500,
+  .text-muted-foreground,
+  p,
+  [class*="text-gray-600"],
+  [class*="text-gray-500"],
+  [class*="text-muted"],
+  [class*="text-slate-600"],
+  [class*="text-slate-500"],
+  [class*="text-slate-400"],
+  [class*="text-slate-300"],
+  [class*="text-zinc-600"],
+  [class*="text-zinc-500"],
+  [class*="text-zinc-400"],
+  [class*="text-neutral-600"],
+  [class*="text-neutral-500"],
+  [class*="text-neutral-400"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Tertiary text - purple */
+  .text-gray-400,
+  .text-gray-300,
+  .text-gray-200,
+  .text-gray-100,
+  [class*="text-gray-400"],
+  [class*="text-gray-300"],
+  [class*="text-gray-200"],
+  [class*="text-gray-100"],
+  [class*="text-slate-400"],
+  [class*="text-slate-300"],
+  [class*="text-slate-200"],
+  [class*="text-slate-100"],
+  [class*="text-zinc-400"],
+  [class*="text-zinc-300"],
+  [class*="text-zinc-200"],
+  [class*="text-zinc-100"],
+  [class*="text-neutral-400"],
+  [class*="text-neutral-300"],
+  [class*="text-neutral-200"],
+  [class*="text-neutral-100"],
+  span:not([class*="icon"]):not([class*="Icon"]):not([class*="svg"]) {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Dark mode text colors - make them purple */
+  .dark\:text-gray-100,
+  .dark\:text-gray-200,
+  .dark\:text-gray-300,
+  .dark\:text-gray-400,
+  .dark\:text-gray-900,
+  .dark\:text-gray-800,
+  .dark\:text-gray-700,
+  [class*="dark:text-gray"],
+  [class*="dark:text-slate"],
+  [class*="dark:text-zinc"],
+  [class*="dark:text-neutral"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Text with bg-clip (gradient text) - make it purple */
+  [class*="bg-clip-text"],
+  [class*="text-transparent"] {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    background: none !important;
+    background-clip: unset !important;
+  }
+  
+  /* All divs and containers - ensure text is visible */
+  div:not([class*="icon"]):not([class*="Icon"]):not([class*="svg"]) {
+    color: inherit;
+  }
+  
+  /* Labels and form text */
+  label,
+  .label {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Links with purple */
+  a {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  a:hover {
+    color: #FFFFFF !important;
+  }
+  
+  /* List items */
+  li {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Input fields with dark blue theme and bold purple text */
+  input,
+  textarea,
+  select {
+    background: #1e4a6b !important;
+    border-color: rgba(26, 58, 90, 0.6) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  input::placeholder,
+  textarea::placeholder {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Buttons with bold white text */
+  button {
+    font-weight: 700 !important;
+  }
+  
+  /* Table text bold purple */
+  table,
+  thead,
+  tbody,
+  tr,
+  td,
+  th {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Badge text */
+  [class*="badge"],
+  [class*="Badge"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Card content text */
+  [class*="CardContent"],
+  [class*="card-content"],
+  [class*="CardDescription"],
+  [class*="card-description"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Description text */
+  [class*="Description"],
+  [class*="description"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Override any remaining gray/black text colors */
+  [class*="text-black"],
+  [class*="text-slate"],
+  [class*="text-zinc"],
+  [class*="text-neutral"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Specific component text overrides */
+  [class*="CardTitle"],
+  [class*="card-title"],
+  [class*="CardHeader"],
+  [class*="card-header"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Dialog and modal text */
+  [class*="Dialog"],
+  [class*="dialog"],
+  [class*="Modal"],
+  [class*="modal"] {
+    color: #FFFFFF !important;
+  }
+  
+  /* Ensure DialogContent is fully opaque */
+  [class*="DialogContent"],
+  [class*="dialog-content"] {
+    background: #1e4a6b !important;
+    background-color: #1e4a6b !important;
+    opacity: 1 !important;
+  }
+  
+  /* Dialog overlay - keep backdrop but ensure content is opaque */
+  [class*="DialogOverlay"],
+  [class*="dialog-overlay"] {
+    background: rgba(0, 0, 0, 0.8) !important;
+  }
+  
+  [class*="DialogTitle"],
+  [class*="dialog-title"],
+  [class*="DialogDescription"],
+  [class*="dialog-description"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Sheet content text */
+  [class*="Sheet"],
+  [class*="sheet"] {
+    color: #FFFFFF !important;
+  }
+  
+  [class*="SheetTitle"],
+  [class*="sheet-title"],
+  [class*="SheetDescription"],
+  [class*="sheet-description"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Alert and toast text */
+  [class*="Alert"],
+  [class*="alert"],
+  [class*="Toast"],
+  [class*="toast"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Select and dropdown text */
+  [class*="Select"],
+  [class*="select"],
+  [class*="Dropdown"],
+  [class*="dropdown"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* SelectValue placeholder text */
+  [class*="SelectValue"],
+  [class*="select-value"] {
+    color: #FFFFFF !important;
+  }
+  
+  [class*="SelectValue"][data-placeholder],
+  [class*="select-value"][data-placeholder] {
+    color: #FFFFFF !important;
+  }
+  
+  /* Progress and meter text */
+  [class*="Progress"],
+  [class*="progress"],
+  [class*="Meter"],
+  [class*="meter"] {
+    color: #FFFFFF !important;
+  }
+  
+  /* Tabs text */
+  [class*="Tabs"],
+  [class*="tabs"],
+  [class*="TabsTrigger"],
+  [class*="tabs-trigger"],
+  [class*="TabsContent"],
+  [class*="tabs-content"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Tooltip text */
+  [class*="Tooltip"],
+  [class*="tooltip"],
+  [class*="TooltipContent"],
+  [class*="tooltip-content"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Popover text */
+  [class*="Popover"],
+  [class*="popover"],
+  [class*="PopoverContent"],
+  [class*="popover-content"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Accordion text */
+  [class*="Accordion"],
+  [class*="accordion"],
+  [class*="AccordionContent"],
+  [class*="accordion-content"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* ScrollArea text */
+  [class*="ScrollArea"],
+  [class*="scroll-area"] {
+    color: #FFFFFF !important;
+  }
+  
+  /* Separator - make it visible */
+  [class*="Separator"],
+  [class*="separator"],
+  hr {
+    border-color: rgba(26, 58, 90, 0.7) !important;
+    background-color: rgba(26, 58, 90, 0.7) !important;
+  }
+  
+  /* Icons - make them white */
+  svg,
+  [class*="icon"],
+  [class*="Icon"],
+  svg path,
+  svg circle,
+  svg rect,
+  svg line,
+  svg polyline,
+  svg polygon {
+    color: #FFFFFF !important;
+    fill: currentColor !important;
+    stroke: currentColor !important;
+  }
+  
+  /* Lucide icons specifically */
+  [class*="lucide"],
+  [data-lucide] {
+    color: #FFFFFF !important;
+    stroke: #662b9e !important;
+  }
+  
+  /* Primary text colors - ensure visibility */
+  .text-primary,
+  [class*="text-primary"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  .text-primary-foreground,
+  [class*="text-primary-foreground"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Muted text - make it bright white */
+  .text-muted,
+  .text-muted-foreground,
+  [class*="text-muted"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Secondary text */
+  .text-secondary,
+  .text-secondary-foreground,
+  [class*="text-secondary"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Accent text */
+  .text-accent,
+  .text-accent-foreground,
+  [class*="text-accent"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Ensure all headings are white */
+  h1, h2, h3, h4, h5, h6 {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Contact page specific - ensure all text is visible */
+  [class*="contact"] h1,
+  [class*="contact"] h2,
+  [class*="contact"] h3,
+  [class*="contact"] p,
+  [class*="contact"] span {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Force white text in bg-muted sections */
+  .bg-muted p,
+  .bg-muted span,
+  .bg-muted div,
+  [class*="bg-muted"] p,
+  [class*="bg-muted"] span,
+  [class*="bg-muted"] div {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Override text-white/95 and any opacity variants */
+  .text-white\/95,
+  .text-white\/90,
+  .text-white\/85,
+  .text-white\/80,
+  .text-white\/70,
+  .text-white\/60,
+  .text-white\/50,
+  [class*="text-white/"] {
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Force all text elements to be white - comprehensive override */
+  * {
+    --tw-text-opacity: 1 !important;
+  }
+  
+  /* Override any text color utilities to ensure white - VERY AGGRESSIVE */
+  [class*="text-"]:not([class*="text-white"]):not([class*="text-transparent"]):not([class*="text-current"]):not([class*="icon"]):not([class*="Icon"]) {
+    color: #FFFFFF !important;
+  }
+  
+  /* Override specific color classes that might have higher specificity */
+  .text-gray-50, .text-gray-100, .text-gray-200, .text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600, .text-gray-700, .text-gray-800, .text-gray-900,
+  .text-slate-50, .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700, .text-slate-800, .text-slate-900,
+  .text-zinc-50, .text-zinc-100, .text-zinc-200, .text-zinc-300, .text-zinc-400, .text-zinc-500, .text-zinc-600, .text-zinc-700, .text-zinc-800, .text-zinc-900,
+  .text-neutral-50, .text-neutral-100, .text-neutral-200, .text-neutral-300, .text-neutral-400, .text-neutral-500, .text-neutral-600, .text-neutral-700, .text-neutral-800, .text-neutral-900,
+  .text-amber-50, .text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400, .text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900,
+  .text-green-50, .text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-green-600, .text-green-700, .text-green-800, .text-green-900,
+  .text-blue-50, .text-blue-100, .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900,
+  .text-red-50, .text-red-100, .text-red-200, .text-red-300, .text-red-400, .text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900,
+  .text-yellow-50, .text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900,
+  .text-orange-50, .text-orange-100, .text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500, .text-orange-600, .text-orange-700, .text-orange-800, .text-orange-900,
+  .text-purple-50, .text-purple-100, .text-purple-200, .text-purple-300, .text-purple-400, .text-purple-500, .text-purple-600, .text-purple-700, .text-purple-800, .text-purple-900,
+  .text-black,
+  [class*="text-gray-"],
+  [class*="text-slate-"],
+  [class*="text-zinc-"],
+  [class*="text-neutral-"],
+  [class*="text-amber-"],
+  [class*="text-green-"],
+  [class*="text-blue-"],
+  [class*="text-red-"],
+  [class*="text-yellow-"],
+  [class*="text-orange-"],
+  [class*="text-purple-"],
+  [class*="text-black"] {
+    color: #FFFFFF !important;
+  }
+  
+  /* Dark mode text color overrides */
+  .dark\:text-gray-50, .dark\:text-gray-100, .dark\:text-gray-200, .dark\:text-gray-300, .dark\:text-gray-400, .dark\:text-gray-500, .dark\:text-gray-600, .dark\:text-gray-700, .dark\:text-gray-800, .dark\:text-gray-900,
+  .dark\:text-slate-50, .dark\:text-slate-100, .dark\:text-slate-200, .dark\:text-slate-300, .dark\:text-slate-400, .dark\:text-slate-500, .dark\:text-slate-600, .dark\:text-slate-700, .dark\:text-slate-800, .dark\:text-slate-900,
+  .dark\:text-green-50, .dark\:text-green-100, .dark\:text-green-200, .dark\:text-green-300, .dark\:text-green-400, .dark\:text-green-500, .dark\:text-green-600, .dark\:text-green-700, .dark\:text-green-800, .dark\:text-green-900,
+  .dark\:text-blue-50, .dark\:text-blue-100, .dark\:text-blue-200, .dark\:text-blue-300, .dark\:text-blue-400, .dark\:text-blue-500, .dark\:text-blue-600, .dark\:text-blue-700, .dark\:text-blue-800, .dark\:text-blue-900,
+  [class*="dark:text-gray"],
+  [class*="dark:text-slate"],
+  [class*="dark:text-zinc"],
+  [class*="dark:text-neutral"],
+  [class*="dark:text-amber"],
+  [class*="dark:text-green"],
+  [class*="dark:text-blue"],
+  [class*="dark:text-red"],
+  [class*="dark:text-yellow"],
+  [class*="dark:text-orange"],
+  [class*="dark:text-purple"] {
+    color: #FFFFFF !important;
+  }
+  
+  /* Ensure all text in body and main content is white */
+  body *:not(svg):not(path):not(circle):not(rect):not(line):not(polyline):not(polygon):not([class*="icon"]):not([class*="Icon"]) {
+    color: #FFFFFF !important;
+  }
+  
+  /* Override text colors in specific components */
+  h1, h2, h3, h4, h5, h6, p, span, div, a, li, td, th, label, input, textarea, select, button {
+    color: #FFFFFF !important;
+  }
+  
+  /* Dropdown Menu - Profile dropdown styling */
+  [class*="DropdownMenuContent"],
+  [class*="dropdown-menu-content"],
+  [data-radix-popper-content-wrapper] {
+    background: #1e4a6b !important;
+    backdrop-filter: blur(8px) !important;
+    border: 1px solid rgba(26, 58, 90, 0.6) !important;
+    box-shadow: 
+      0 4px 12px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  }
+  
+  /* Dropdown Menu Items */
+  [class*="DropdownMenuItem"],
+  [class*="dropdown-menu-item"],
+  [data-radix-dropdown-menu-item] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  [class*="DropdownMenuItem"]:hover,
+  [class*="DropdownMenuItem"]:focus,
+  [class*="dropdown-menu-item"]:hover,
+  [class*="dropdown-menu-item"]:focus,
+  [data-radix-dropdown-menu-item]:hover,
+  [data-radix-dropdown-menu-item]:focus {
+    background: rgba(26, 58, 90, 0.5) !important;
+    color: #FFFFFF !important;
+  }
+  
+  /* Dropdown Menu Label */
+  [class*="DropdownMenuLabel"],
+  [class*="dropdown-menu-label"],
+  [data-radix-dropdown-menu-label] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Dropdown Menu Separator */
+  [class*="DropdownMenuSeparator"],
+  [class*="dropdown-menu-separator"],
+  [data-radix-dropdown-menu-separator] {
+    background-color: rgba(26, 58, 90, 0.7) !important;
+    border-color: rgba(26, 58, 90, 0.7) !important;
+  }
+  
+  /* Popover background (used by dropdown) */
+  .bg-popover,
+  [class*="bg-popover"] {
+    background: #1e4a6b !important;
+    backdrop-filter: blur(8px) !important;
+  }
+  
+  .text-popover-foreground,
+  [class*="text-popover-foreground"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Accent colors for dropdown hover/focus */
+  .bg-accent,
+  [class*="bg-accent"],
+  [data-state="open"] {
+    background: rgba(26, 58, 90, 0.5) !important;
+  }
+  
+  .text-accent-foreground,
+  [class*="text-accent-foreground"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Toast Notifications (react-hot-toast) */
+  div[class*="react-hot-toast"],
+  div[id*="react-hot-toast"] {
+    font-family: 'Times New Roman', Times, serif !important;
+  }
+  
+  /* Toast container */
+  div[class*="react-hot-toast"] > div,
+  div[id*="react-hot-toast"] > div {
+    background: #1e4a6b !important;
+    backdrop-filter: blur(8px) !important;
+    border: 2px solid rgba(26, 58, 90, 0.6) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 6px -1px rgba(26, 58, 90, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.2) !important;
+  }
+  
+  /* Success Toast */
+  div[class*="react-hot-toast"] > div[class*="success"],
+  div[id*="react-hot-toast"] > div[class*="success"] {
+    background: linear-gradient(
+      135deg,
+      rgba(34, 139, 34, 0.95) 0%,
+      rgba(50, 205, 50, 0.9) 50%,
+      rgba(34, 139, 34, 0.95) 100%
+    ) !important;
+    border-color: rgba(50, 205, 50, 0.6) !important;
+  }
+  
+  /* Error Toast */
+  div[class*="react-hot-toast"] > div[class*="error"],
+  div[id*="react-hot-toast"] > div[class*="error"] {
+    background: linear-gradient(
+      135deg,
+      rgba(139, 0, 0, 0.95) 0%,
+      rgba(220, 20, 60, 0.9) 50%,
+      rgba(139, 0, 0, 0.95) 100%
+    ) !important;
+    border-color: rgba(220, 20, 60, 0.6) !important;
+  }
+  
+  /* Loading Toast */
+  div[class*="react-hot-toast"] > div[class*="loading"],
+  div[id*="react-hot-toast"] > div[class*="loading"] {
+    background: #1e4a6b !important;
+    border-color: rgba(26, 58, 90, 0.6) !important;
+  }
+  
+  /* Toast text content - all text inside toast */
+  div[class*="react-hot-toast"] > div *,
+  div[id*="react-hot-toast"] > div * {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Toast close button */
+  div[class*="react-hot-toast"] > div > button,
+  div[id*="react-hot-toast"] > div > button {
+    color: #FFFFFF !important;
+    opacity: 0.8 !important;
+  }
+  
+  div[class*="react-hot-toast"] > div > button:hover,
+  div[id*="react-hot-toast"] > div > button:hover {
+    opacity: 1 !important;
+    color: #FFFFFF !important;
+  }
+  
+  /* Direct react-hot-toast selectors */
+  .react-hot-toast,
+  [data-react-hot-toast] {
+    font-family: 'Times New Roman', Times, serif !important;
+  }
+  
+  /* Toast message container */
+  .react-hot-toast > div,
+  [data-react-hot-toast] > div,
+  div[role="status"] {
+    background: #1e4a6b !important;
+    backdrop-filter: blur(8px) !important;
+    border: 2px solid rgba(26, 58, 90, 0.6) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 6px -1px rgba(26, 58, 90, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.2) !important;
+  }
+  
+  /* All text inside toast */
+  .react-hot-toast *,
+  [data-react-hot-toast] *,
+  div[role="status"] * {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  /* Success toast variant */
+  .react-hot-toast > div[class*="success"],
+  [data-react-hot-toast] > div[class*="success"] {
+    background: linear-gradient(
+      135deg,
+      rgba(34, 139, 34, 0.95) 0%,
+      rgba(50, 205, 50, 0.9) 50%,
+      rgba(34, 139, 34, 0.95) 100%
+    ) !important;
+    border-color: rgba(50, 205, 50, 0.6) !important;
+  }
+  
+  /* Error toast variant */
+  .react-hot-toast > div[class*="error"],
+  [data-react-hot-toast] > div[class*="error"] {
+    background: linear-gradient(
+      135deg,
+      rgba(139, 0, 0, 0.95) 0%,
+      rgba(220, 20, 60, 0.9) 50%,
+      rgba(139, 0, 0, 0.95) 100%
+    ) !important;
+    border-color: rgba(220, 20, 60, 0.6) !important;
+  }
+  
+  /* Custom Toast Component (Radix UI) */
+  [data-radix-toast-viewport] {
+    z-index: 9999 !important;
+  }
+  
+  [data-radix-toast-root] {
+    background: #1e4a6b !important;
+    backdrop-filter: blur(8px) !important;
+    border: 2px solid rgba(26, 58, 90, 0.6) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  [data-radix-toast-root] [class*="ToastTitle"],
+  [data-radix-toast-root] [class*="ToastDescription"] {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  
+  [data-radix-toast-root][data-type="success"] {
+    background: linear-gradient(
+      135deg,
+      rgba(34, 139, 34, 0.95) 0%,
+      rgba(50, 205, 50, 0.9) 50%,
+      rgba(34, 139, 34, 0.95) 100%
+    ) !important;
+    border-color: rgba(50, 205, 50, 0.6) !important;
+  }
+  
+  [data-radix-toast-root][data-type="error"],
+  [data-radix-toast-root][data-variant="destructive"] {
+    background: linear-gradient(
+      135deg,
+      rgba(139, 0, 0, 0.95) 0%,
+      rgba(220, 20, 60, 0.9) 50%,
+      rgba(139, 0, 0, 0.95) 100%
+    ) !important;
+    border-color: rgba(220, 20, 60, 0.6) !important;
+  }
+  
+  /* FINAL OVERRIDE - Maximum specificity to force all text white */
+  html body *:not(svg):not(path):not(circle):not(rect):not(line):not(polyline):not(polygon):not([class*="icon"]):not([class*="Icon"]) {
+    color: #FFFFFF !important;
+  }
+  
+  /* Override ALL Tailwind text color classes with maximum specificity */
+  html body .text-gray-900,
+  html body .text-gray-800,
+  html body .text-gray-700,
+  html body .text-gray-600,
+  html body .text-gray-500,
+  html body .text-gray-400,
+  html body .text-gray-300,
+  html body .text-amber-600,
+  html body .text-amber-800,
+  html body .text-green-600,
+  html body .text-green-700,
+  html body .text-green-800,
+  html body .text-blue-600,
+  html body .text-blue-400,
+  html body [class*="text-gray"],
+  html body [class*="text-amber"],
+  html body [class*="text-green"],
+  html body [class*="text-blue"],
+  html body [class*="text-slate"],
+  html body [class*="text-zinc"],
+  html body [class*="text-neutral"],
+  html body [class*="text-black"],
+  html body .dark\:text-gray-100,
+  html body .dark\:text-gray-400,
+  html body .dark\:text-green-400,
+  html body .dark\:text-blue-400,
+  html body [class*="dark:text"] {
+    color: #FFFFFF !important;
+  }
+}
+
+/* FINAL OVERRIDE - Outside any layer for maximum priority */
+/* This ensures all text is purple, overriding even Tailwind utilities */
+/* Exclude SVG elements and icons */
+*:not(svg):not(path):not(circle):not(rect):not(line):not(polyline):not(polygon):not([class*="icon"]):not([class*="Icon"]) {
+  color: #FFFFFF !important;
+}
+
+/* Ensure text elements specifically are purple */
+h1, h2, h3, h4, h5, h6, p, span, div, a, li, td, th, label, input, textarea, select, button, strong, em, b, i, u, small, code, pre {
+  color: #FFFFFF !important;
+}
+
+/* But ensure text inside SVG elements that should be purple */
+svg text, svg tspan {
+  fill: #662b9e !important;
+  color: #FFFFFF !important;
 }

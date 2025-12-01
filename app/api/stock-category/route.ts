@@ -1,35 +1,71 @@
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { StockCategorySubschema } from "@/models/Stock";
-import { createResponse } from "@/lib/utils";
+import { createGetRoute, createPostRoute } from "@/lib/api-wrapper";
+import { validateAndSanitize } from "@/lib/validation";
+import { ValidationError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-// ✅ GET all categories
-export async function GET() {
-  try {
+export const GET = createGetRoute(
+  async (req: NextRequest) => {
     const client = await clientPromise;
     const db = client.db();
-    const categories = await db.collection("stock_categories").find({}).toArray();
+    
+    const { searchParams } = new URL(req.url);
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "50");
+    const skip = (page - 1) * limit;
+    
+    const categories = await db
+      .collection("stock_categories")
+      .find({})
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+    
+    const total = await db.collection("stock_categories").countDocuments();
 
-    return createResponse(200, true, "Stock categories retrieved successfully", categories);
-  } catch (error) {
-    console.error("GET /stock-category Error:", error);
-    return createResponse(500, false, "Internal Server Error");
+    return NextResponse.json({
+      success: true,
+      message: "Stock categories retrieved successfully",
+      data: categories,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    }, { status: 200 });
   }
-}
+);
 
-// ✅ POST (Create a new category)
-export async function POST(req: NextRequest) {
-  try {
+export const POST = createPostRoute(
+  async (req: NextRequest, session) => {
     const body = await req.json();
-    const parsed = StockCategorySubschema.parse(body); // Validation using Zod
+    
+    const validationResult = validateAndSanitize(StockCategorySubschema, body);
+    if (!validationResult.success) {
+      throw new ValidationError("Invalid stock category data", validationResult.errors);
+    }
 
     const client = await clientPromise;
     const db = client.db();
-    const result = await db.collection("stock_categories").insertOne(parsed);
+    const result = await db.collection("stock_categories").insertOne({
+      ...validationResult.data,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
 
-    return createResponse(201, true, "Stock category created successfully", { id: result.insertedId });
-  } catch (error) {
-    console.error("POST /stock-category Error:", error);
-    return createResponse(400, false, "Invalid request data", error instanceof Error ? error.message : null);
-  }
-}
+    logger.info("Stock category created", "POST /api/stock-category", {
+      categoryId: result.insertedId,
+      userId: session?.user?.id,
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Stock category created successfully",
+      data: { id: result.insertedId },
+    }, { status: 201 });
+  },
+  { allowedRoles: ["ADMIN", "STOCK_MANAGER"] }
+);

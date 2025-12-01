@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 // Order Status Enum
 export const OrderStatus = z.enum([
   "PENDING",
+  "AWAITING_APPROVAL",
   "CONFIRMED",
   "PREPARING",
   "PICKUP",  

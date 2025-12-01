@@ -335,27 +335,27 @@ export default function Page() {
               <Plus className="mr-2 h-4 w-4" /> Schedule New Content
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle>Schedule New Content</DialogTitle>
-              <DialogDescription>Create and schedule your social media content</DialogDescription>
+              <DialogTitle className="text-white">Schedule New Content</DialogTitle>
+              <DialogDescription className="text-white/80">Create and schedule your social media content</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="platformName">Platform</Label>
+                  <Label htmlFor="platformName" className="text-white">Platform</Label>
                   <Controller
                     name="platformName"
                     control={control}
                     rules={{ required: true }}
                     render={({ field }) => (
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                           <SelectValue placeholder="Select platform" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                           {platforms.map((platform) => (
-                            <SelectItem key={platform.name} value={platform.name}>
+                            <SelectItem key={platform.name} value={platform.name} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                               <div className="flex items-center">
                                 {platform.icon}
                                 <span className="ml-2">{platform.name}</span>
@@ -368,19 +368,19 @@ export default function Page() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="postType">Post Type</Label>
+                  <Label htmlFor="postType" className="text-white">Post Type</Label>
                   <Controller
                     name="postType"
                     control={control}
                     rules={{ required: true }}
                     render={({ field }) => (
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <SelectTrigger>
+                        <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                           <SelectValue placeholder="Select post type" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                           {postTypes.map((type) => (
-                            <SelectItem key={type.name} value={type.name}>
+                            <SelectItem key={type.name} value={type.name} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                               <div className="flex items-center">
                                 {type.icon}
                                 <span className="ml-2">{type.name.charAt(0).toUpperCase() + type.name.slice(1)}</span>
@@ -394,12 +394,12 @@ export default function Page() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="content">Content</Label>
-                <Textarea {...register("content", { required: true })} placeholder="Enter your content here" />
+                <Label htmlFor="content" className="text-white">Content</Label>
+                <Textarea {...register("content", { required: true })} placeholder="Enter your content here" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="scheduleTime">Schedule Time</Label>
-                <Input {...register("scheduleTime", { required: true })} type="datetime-local" />
+                <Label htmlFor="scheduleTime" className="text-white">Schedule Time</Label>
+                <Input {...register("scheduleTime", { required: true })} type="datetime-local" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
               </div>
               <DialogFooter>
                 <Button type="submit">Schedule Content</Button>
@@ -695,7 +695,7 @@ function ContentCard({
   }[content.status]
 
   return (
-    <Card className="overflow-hidden transition-all hover:shadow-lg">
+    <Card className="overflow-hidden transition-all hover:shadow-lg bg-[#932b9e] border-2 border-[#662b9e]">
       <CardHeader className={`${platform.color} text-white`}>
         <CardTitle className="flex items-center text-lg">
           {platform.icon}

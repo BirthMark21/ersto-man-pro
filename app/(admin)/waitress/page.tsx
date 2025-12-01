@@ -1,8 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
+import { Button, type ButtonProps } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -32,8 +33,13 @@ enum Shift {
 // Server Actions
 async function fetchWaitresses(): Promise<Waitress[]> {
   const res = await fetch("/api/waitress")
-  if (!res.ok) throw new Error("Failed to fetch waitresses")
-  return res.json()
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ message: "Failed to fetch waitresses" }))
+    throw new Error(error.message || "Failed to fetch waitresses")
+  }
+  const data = await res.json()
+  // API returns array directly
+  return Array.isArray(data) ? data : []
 }
 
 async function addWaitress(waitress: Omit<Waitress, "_id" | "createdAt" | "updatedAt">): Promise<Waitress> {
@@ -42,8 +48,17 @@ async function addWaitress(waitress: Omit<Waitress, "_id" | "createdAt" | "updat
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(waitress),
   })
-  if (!res.ok) throw new Error("Failed to add waitress")
-  return res.json()
+  const data = await res.json()
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to add waitress")
+  }
+  // API returns { message, id }, construct the waitress object directly to avoid extra fetch
+  return {
+    _id: data.id || "",
+    ...waitress,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } as Waitress
 }
 
 async function updateWaitress(id: string, waitress: Partial<Waitress>): Promise<Waitress> {
@@ -52,15 +67,27 @@ async function updateWaitress(id: string, waitress: Partial<Waitress>): Promise<
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(waitress),
   })
-  if (!res.ok) throw new Error("Failed to update waitress")
-  return res.json()
+  const data = await res.json()
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to update waitress")
+  }
+  // API returns { message }, merge with existing waitress data to avoid extra fetch
+  // The frontend will merge this with the existing waitress in the state
+  return {
+    _id: id,
+    ...waitress,
+    updatedAt: new Date().toISOString(),
+  } as Waitress
 }
 
 async function deleteWaitress(id: string): Promise<void> {
   const res = await fetch(`/api/waitress/${id}`, {
     method: "DELETE",
   })
-  if (!res.ok) throw new Error("Failed to delete waitress")
+  const data = await res.json()
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to delete waitress")
+  }
 }
 
 // Main Component
@@ -105,20 +132,24 @@ export default function WaitressManagement() {
       setWaitresses([...waitresses, newWaitress])
       toast.success("Waitress added successfully")
       setIsDialogOpen(false)
+      setEditingWaitress(null)
     } catch (error) {
-      toast.error("Failed to add waitress")
+      const errorMessage = error instanceof Error ? error.message : "Failed to add waitress"
+      toast.error(errorMessage)
     }
   }
 
   async function handleUpdateWaitress(id: string, updatedWaitress: Partial<Waitress>) {
     try {
       const updated = await updateWaitress(id, updatedWaitress)
-      setWaitresses(waitresses.map((w) => (w._id === id ? updated : w)))
+      // Merge with existing waitress data to preserve all fields
+      setWaitresses(waitresses.map((w) => (w._id === id ? { ...w, ...updated } : w)))
       toast.success("Waitress updated successfully")
       setIsDialogOpen(false)
       setEditingWaitress(null)
     } catch (error) {
-      toast.error("Failed to update waitress")
+      const errorMessage = error instanceof Error ? error.message : "Failed to update waitress"
+      toast.error(errorMessage)
     }
   }
 
@@ -128,7 +159,8 @@ export default function WaitressManagement() {
       setWaitresses(waitresses.filter((w) => w._id !== id))
       toast.success("Waitress deleted successfully")
     } catch (error) {
-      toast.error("Failed to delete waitress")
+      const errorMessage = error instanceof Error ? error.message : "Failed to delete waitress"
+      toast.error(errorMessage)
     }
   }
 
@@ -148,44 +180,56 @@ export default function WaitressManagement() {
             />
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
           </div>
-          <Select value={shiftFilter} onValueChange={(value) => setShiftFilter(value as Shift | "All")}>
-            <SelectTrigger className="w-full sm:w-36">
+          <Select value={shiftFilter} onValueChange={(value: string) => setShiftFilter(value as Shift | "All")}>
+            <SelectTrigger className="w-full sm:w-36 bg-[#662b9e] border-[#932b9e] text-white">
               <SelectValue placeholder="Filter by shift" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">All Shifts</SelectItem>
-              <SelectItem value={Shift.MORNING}>{Shift.MORNING}</SelectItem>
-              <SelectItem value={Shift.EVENING}>{Shift.EVENING}</SelectItem>
-              <SelectItem value={Shift.FULL_DAY}>{Shift.FULL_DAY}</SelectItem>
+            <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+              <SelectItem value="All" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">All Shifts</SelectItem>
+              <SelectItem value={Shift.MORNING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.MORNING}</SelectItem>
+              <SelectItem value={Shift.EVENING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.EVENING}</SelectItem>
+              <SelectItem value={Shift.FULL_DAY} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.FULL_DAY}</SelectItem>
             </SelectContent>
           </Select>
           <Select
             value={activeFilter === "All" ? "All" : activeFilter.toString()}
-            onValueChange={(value) => setActiveFilter(value === "All" ? "All" : value === "true")}
+            onValueChange={(value: string) => setActiveFilter(value === "All" ? "All" : value === "true")}
           >
-            <SelectTrigger className="w-full sm:w-36">
+            <SelectTrigger className="w-full sm:w-36 bg-[#662b9e] border-[#932b9e] text-white">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All">All Status</SelectItem>
-              <SelectItem value="true">Active</SelectItem>
-              <SelectItem value="false">Inactive</SelectItem>
+            <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+              <SelectItem value="All" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">All Status</SelectItem>
+              <SelectItem value="true" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Active</SelectItem>
+              <SelectItem value="false" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Inactive</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog 
+          open={isDialogOpen} 
+          onOpenChange={(open: boolean) => {
+            setIsDialogOpen(open)
+            if (!open) {
+              setEditingWaitress(null)
+            }
+          }}
+        >
           <DialogTrigger asChild>
             <Button className="w-full sm:w-auto">
               <Plus className="mr-2 h-4 w-4" /> Add Waitress
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle>{editingWaitress ? "Edit Waitress" : "Add New Waitress"}</DialogTitle>
+              <DialogTitle className="text-white">{editingWaitress ? "Edit Waitress" : "Add New Waitress"}</DialogTitle>
             </DialogHeader>
             <WaitressForm
               onSubmit={editingWaitress ? (data) => handleUpdateWaitress(editingWaitress._id, data) : handleAddWaitress}
-              initialData={editingWaitress}
+              initialData={editingWaitress || undefined}
+              onSuccess={() => {
+                setIsDialogOpen(false)
+                setEditingWaitress(null)
+              }}
             />
           </DialogContent>
         </Dialog>
@@ -241,8 +285,7 @@ export default function WaitressManagement() {
                   <TableCell>
                     <div className="flex space-x-2">
                       <Button
-                        variant="outline"
-                        size="sm"
+                        {...({ variant: "outline", size: "sm" } as any)}
                         onClick={() => {
                           setEditingWaitress(waitress)
                           setIsDialogOpen(true)
@@ -250,7 +293,7 @@ export default function WaitressManagement() {
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button variant="destructive" size="sm" onClick={() => handleDeleteWaitress(waitress._id)}>
+                      <Button {...({ variant: "destructive", size: "sm" } as any)} onClick={() => handleDeleteWaitress(waitress._id)}>
                         <Trash className="h-4 w-4" />
                       </Button>
                     </div>
@@ -269,18 +312,36 @@ export default function WaitressManagement() {
 function WaitressForm({
   onSubmit,
   initialData,
+  onSuccess,
 }: {
-  onSubmit: (data: Omit<Waitress, "_id" | "createdAt" | "updatedAt">) => void
+  onSubmit: (data: Omit<Waitress, "_id" | "createdAt" | "updatedAt">) => void | Promise<void>
   initialData?: Waitress
+  onSuccess?: () => void
 }) {
   const [name, setName] = useState(initialData?.name || "")
   const [phone, setPhone] = useState(initialData?.phone || "")
   const [shift, setShift] = useState<Shift>(initialData?.shift || Shift.MORNING)
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Reset form when initialData changes
+  React.useEffect(() => {
+    if (initialData) {
+      setName(initialData.name || "")
+      setPhone(initialData.phone || "")
+      setShift(initialData.shift || Shift.MORNING)
+      setIsActive(initialData.isActive ?? true)
+    } else {
+      setName("")
+      setPhone("")
+      setShift(Shift.MORNING)
+      setIsActive(true)
+    }
+  }, [initialData])
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    onSubmit({ name, phone, shift, isActive })
+    await onSubmit({ name, phone, shift, isActive })
+    onSuccess?.()
   }
 
   return (
@@ -293,28 +354,28 @@ function WaitressForm({
         </div>
       </div>
       <div>
-        <Label htmlFor="phone">Phone</Label>
+        <Label htmlFor="phone" className="text-white">Phone</Label>
         <div className="relative">
-          <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} required className="pl-10" />
+          <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} required className="pl-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
           <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
         </div>
       </div>
       <div>
-        <Label htmlFor="shift">Shift</Label>
-        <Select value={shift} onValueChange={(value) => setShift(value as Shift)}>
-          <SelectTrigger>
+        <Label htmlFor="shift" className="text-white">Shift</Label>
+        <Select value={shift} onValueChange={(value: string) => setShift(value as Shift)}>
+          <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
             <SelectValue placeholder="Select shift" />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={Shift.MORNING}>{Shift.MORNING}</SelectItem>
-            <SelectItem value={Shift.EVENING}>{Shift.EVENING}</SelectItem>
-            <SelectItem value={Shift.FULL_DAY}>{Shift.FULL_DAY}</SelectItem>
+          <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+            <SelectItem value={Shift.MORNING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.MORNING}</SelectItem>
+            <SelectItem value={Shift.EVENING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.EVENING}</SelectItem>
+            <SelectItem value={Shift.FULL_DAY} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.FULL_DAY}</SelectItem>
           </SelectContent>
         </Select>
       </div>
       <div className="flex items-center space-x-2">
         <Switch id="isActive" checked={isActive} onCheckedChange={setIsActive} />
-        <Label htmlFor="isActive">Active</Label>
+        <Label htmlFor="isActive" className="text-white">Active</Label>
       </div>
       <Button type="submit" className="w-full">
         Submit

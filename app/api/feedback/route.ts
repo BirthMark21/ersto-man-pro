@@ -1,52 +1,79 @@
 import { NextRequest, NextResponse } from "next/server";
-import  clientPromise from "@/lib/mongodb"; // Your MongoDB connection utility
+import clientPromise from "@/lib/mongodb";
 import { FeedbackSchema } from "@/models/Feedback";
+import { createGetRoute, createPostRoute } from "@/lib/api-wrapper";
+import { validateAndSanitize } from "@/lib/validation";
+import { ValidationError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-// POST: Create Feedback
-export async function POST(req: NextRequest) {
-  try {
+export const POST = createPostRoute(
+  async (req: NextRequest) => {
+    const body = await req.json();
+    
+    // Validate and sanitize
+    const validationResult = validateAndSanitize(FeedbackSchema, body);
+    if (!validationResult.success) {
+      throw new ValidationError("Invalid feedback data", validationResult.errors);
+    }
+    
     const dbClient = await clientPromise;
     const db = dbClient.db();
-    const body = await req.json();
+    
+    const validatedFeedback = {
+      ...validationResult.data,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
 
-    // Validate and parse feedback data
-    const validatedFeedback = FeedbackSchema.parse(body);
-
-    // Create the feedback in the database
     const result = await db.collection("feedback").insertOne(validatedFeedback);
+
+    logger.info("Feedback created", "POST /api/feedback", {
+      feedbackId: result.insertedId,
+    });
 
     return NextResponse.json(
       { success: true, feedbackId: result.insertedId },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("Error creating feedback:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
+  },
+  { requireAuth: false } // Public route for customer feedback
+);
 
-// GET: Retrieve Feedback (paginated and optional filtering)
-export async function GET(req: NextRequest) {
-  try {
+export const GET = createGetRoute(
+  async (req: NextRequest) => {
     const dbClient = await clientPromise;
     const db = dbClient.db();
 
-    // Extract query parameters for filtering and pagination
-    const url = new URL(req.url);
-    const page = parseInt(url.searchParams.get("page") || "1", 10);
-    const limit = parseInt(url.searchParams.get("limit") || "10", 10);
+    const { searchParams } = new URL(req.url);
+    const page = parseInt(searchParams.get("page") || "1", 10);
+    const limit = parseInt(searchParams.get("limit") || "10", 10);
+    const visibility = searchParams.get("visibility"); // "PUBLIC" or "PRIVATE"
 
-    const feedbackCursor = db
+    const query: any = {};
+    if (visibility === "PUBLIC") {
+      query.visibility = "PUBLIC";
+    }
+
+    const feedback = await db
       .collection("feedback")
-      .find({  }) // Only public feedback visible
+      .find(query)
+      .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
-      .limit(limit);
+      .limit(limit)
+      .toArray();
 
-    const feedback = await feedbackCursor.toArray();
+    const total = await db.collection("feedback").countDocuments(query);
 
-    return NextResponse.json({ success: true, feedback });
-  } catch (error) {
-    console.error("Error fetching feedback:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
+    return NextResponse.json({
+      success: true,
+      feedback,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] } // Only admin and marketing can view all feedback
+);

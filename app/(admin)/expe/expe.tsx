@@ -54,9 +54,33 @@ type Expense = {
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D"]
 
 async function fetchExpenses(): Promise<Expense[]> {
-  const response = await fetch("/api/expense")
-  const data = await response.json()
-  return data.data
+  try {
+    const response = await fetch("/api/expense")
+    const data = await response.json()
+    
+    // Check if response is successful and data is an array
+    if (!response.ok) {
+      console.error("Failed to fetch expenses:", data.error || "Unknown error")
+      return []
+    }
+    
+    // Ensure data.data is an array
+    if (data.success && Array.isArray(data.data)) {
+      return data.data
+    }
+    
+    // Fallback: if data is directly an array
+    if (Array.isArray(data)) {
+      return data
+    }
+    
+    // If data structure is different, return empty array
+    console.warn("Unexpected data structure:", data)
+    return []
+  } catch (error) {
+    console.error("Error fetching expenses:", error)
+    return []
+  }
 }
 
 function exportToExcel(data: Expense[], filename: string) {
@@ -80,15 +104,30 @@ export default function ExpensesPage() {
   useEffect(() => {
     const loadData = async () => {
       setIsLoading(true)
-      const data = await fetchExpenses()
-      setExpenses(data)
-      setFilteredExpenses(data)
-      setIsLoading(false)
+      try {
+        const data = await fetchExpenses()
+        // Ensure data is always an array
+        const expensesArray = Array.isArray(data) ? data : []
+        setExpenses(expensesArray)
+        setFilteredExpenses(expensesArray)
+      } catch (error) {
+        console.error("Error loading expenses:", error)
+        setExpenses([])
+        setFilteredExpenses([])
+      } finally {
+        setIsLoading(false)
+      }
     }
     loadData()
   }, [])
 
   useEffect(() => {
+    // Ensure expenses is always an array
+    if (!Array.isArray(expenses)) {
+      setFilteredExpenses([])
+      return
+    }
+
     let result = expenses
 
     if (filterCategory) {
@@ -104,7 +143,7 @@ export default function ExpensesPage() {
       result = result.filter(
         (expense) =>
           expense.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          expense.description.toLowerCase().includes(searchTerm.toLowerCase()),
+          expense.description?.toLowerCase().includes(searchTerm.toLowerCase()),
       )
     }
 
@@ -121,12 +160,15 @@ export default function ExpensesPage() {
     exportToExcel(filteredExpenses, "expenses_report")
   }
 
-  const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0)
-  const averageExpense = totalExpenses / filteredExpenses.length || 0
-  const highPriorityCount = filteredExpenses.filter((expense) => expense.priority === "High").length
-  const recurringCount = filteredExpenses.filter((expense) => expense.recurring).length
+  // Ensure filteredExpenses is always an array before using array methods
+  const safeFilteredExpenses = Array.isArray(filteredExpenses) ? filteredExpenses : []
+  
+  const totalExpenses = safeFilteredExpenses.reduce((sum, expense) => sum + expense.amount, 0)
+  const averageExpense = safeFilteredExpenses.length > 0 ? totalExpenses / safeFilteredExpenses.length : 0
+  const highPriorityCount = safeFilteredExpenses.filter((expense) => expense.priority === "High").length
+  const recurringCount = safeFilteredExpenses.filter((expense) => expense.recurring).length
 
-  const categoryData = filteredExpenses.reduce(
+  const categoryData = safeFilteredExpenses.reduce(
     (acc, expense) => {
       acc[expense.category] = (acc[expense.category] || 0) + expense.amount
       return acc
@@ -355,16 +397,46 @@ export default function ExpensesPage() {
                   <CardTitle>Expense Overview</CardTitle>
                 </CardHeader>
                 <CardContent className="pl-2">
-                  <ResponsiveContainer width="100%" height={350}>
-                    <RechartsBarChart data={pieChartData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis />
-                      <Tooltip />
-                      <Legend />
-                      <Bar dataKey="value" fill="#8884d8" />
-                    </RechartsBarChart>
-                  </ResponsiveContainer>
+                  <div className="h-[350px] rounded-xl bg-gradient-to-b from-slate-900/80 via-slate-800/80 to-slate-900/80 px-2 py-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      {pieChartData.length === 0 ? (
+                        <div className="flex h-full items-center justify-center text-slate-300 text-sm">
+                          No expense data to display.
+                        </div>
+                      ) : (
+                        <RechartsBarChart data={pieChartData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
+                          <XAxis
+                            dataKey="name"
+                            tick={{ fill: "#e5e7eb", fontSize: 12 }}
+                            tickLine={{ stroke: "#4b5563" }}
+                            axisLine={{ stroke: "#4b5563" }}
+                          />
+                          <YAxis
+                            tick={{ fill: "#e5e7eb", fontSize: 12 }}
+                            tickLine={{ stroke: "#4b5563" }}
+                            axisLine={{ stroke: "#4b5563" }}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "#020617",
+                              border: "1px solid #1e293b",
+                              color: "#e5e7eb",
+                            }}
+                          />
+                          <Legend wrapperStyle={{ color: "#e5e7eb" }} />
+                          <Bar dataKey="value">
+                            {pieChartData.map((entry, index) => (
+                              <Cell
+                                key={`bar-cell-${index}`}
+                                fill={COLORS[index % COLORS.length]}
+                              />
+                            ))}
+                          </Bar>
+                        </RechartsBarChart>
+                      )}
+                    </ResponsiveContainer>
+                  </div>
                 </CardContent>
               </Card>
               <Card className="col-span-3">
@@ -372,25 +444,41 @@ export default function ExpensesPage() {
                   <CardTitle>Expense Distribution</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ResponsiveContainer width="100%" height={350}>
-                    <RechartsPieChart>
-                      <Pie
-                        data={pieChartData}
-                        cx="50%"
-                        cy="50%"
-                        labelLine={false}
-                        outerRadius={80}
-                        fill="#8884d8"
-                        dataKey="value"
-                      >
-                        {pieChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                      <Legend />
-                    </RechartsPieChart>
-                  </ResponsiveContainer>
+                  <div className="h-[350px] rounded-xl bg-gradient-to-b from-slate-900/80 via-slate-800/80 to-slate-900/80 px-2 py-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      {pieChartData.length === 0 ? (
+                        <div className="flex h-full items-center justify-center text-slate-300 text-sm">
+                          No categories to display.
+                        </div>
+                      ) : (
+                        <RechartsPieChart>
+                          <Pie
+                            data={pieChartData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={false}
+                            outerRadius={110}
+                            dataKey="value"
+                          >
+                            {pieChartData.map((entry, index) => (
+                              <Cell
+                                key={`pie-cell-${index}`}
+                                fill={COLORS[index % COLORS.length]}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: "#020617",
+                              border: "1px solid #1e293b",
+                              color: "#e5e7eb",
+                            }}
+                          />
+                          <Legend wrapperStyle={{ color: "#e5e7eb" }} />
+                        </RechartsPieChart>
+                      )}
+                    </ResponsiveContainer>
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -411,7 +499,7 @@ export default function ExpensesPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Categories</SelectItem>
-                      {Array.from(new Set(expenses.map((e) => e.category))).map((category) => (
+                      {Array.isArray(expenses) && Array.from(new Set(expenses.map((e) => e.category))).map((category) => (
                         <SelectItem key={category} value={category}>
                           {category}
                         </SelectItem>
@@ -471,19 +559,27 @@ export default function ExpensesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredExpenses.map((expense) => (
-                    <TableRow key={expense._id}>
-                      {columns.map((column) => (
-                        <TableCell key={`${expense._id}-${column.accessorKey || column.id}`}>
-                          {column.cell
-                            ? column.cell({
-                                row: { getValue: (key) => expense[key as keyof Expense], original: expense },
-                              })
-                            : expense[column.accessorKey as keyof Expense]}
-                        </TableCell>
-                      ))}
+                  {Array.isArray(filteredExpenses) && filteredExpenses.length > 0 ? (
+                    filteredExpenses.map((expense) => (
+                      <TableRow key={expense._id}>
+                        {columns.map((column) => (
+                          <TableCell key={`${expense._id}-${column.accessorKey || column.id}`}>
+                            {column.cell
+                              ? column.cell({
+                                  row: { getValue: (key) => expense[key as keyof Expense], original: expense },
+                                })
+                              : expense[column.accessorKey as keyof Expense]}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={columns.length} className="text-center text-muted-foreground">
+                        No expenses found
+                      </TableCell>
                     </TableRow>
-                  ))}
+                  )}
                 </TableBody>
               </Table>
             </div>

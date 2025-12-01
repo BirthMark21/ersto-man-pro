@@ -1,31 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { createGetRoute } from "@/lib/api-wrapper";
+import { rateLimitConfigs } from "@/lib/rate-limiter";
+import { ValidationError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-export async function GET(req: NextRequest) {
-  try {
+export const GET = createGetRoute(
+  async (req: NextRequest, session) => {
     const client = await clientPromise;
     const db = client.db();
 
-    // ✅ Extract query parameters
     const { searchParams } = new URL(req.url);
     const startDateParam = searchParams.get("startDate");
     const endDateParam = searchParams.get("endDate");
 
-    // ✅ Validate required params
     if (!startDateParam || !endDateParam) {
-      return NextResponse.json({ error: "startDate and endDate are required" }, { status: 400 });
+      throw new ValidationError("startDate and endDate are required");
     }
 
-    // ✅ Convert to Date objects
     const startDate = new Date(startDateParam);
     const endDate = new Date(endDateParam);
-    endDate.setHours(23, 59, 59, 999); // Ensure full-day range
+    endDate.setHours(23, 59, 59, 999);
 
-    console.log("🔍 Start Date:", startDate);
-    console.log("🔍 End Date:", endDate);
-
-    // ✅ Fetch stock purchases with stock details
     const purchases = await db.collection("stock_purchases").aggregate([
       {
         $match: {
@@ -34,12 +31,12 @@ export async function GET(req: NextRequest) {
       },
       {
         $addFields: {
-          stockIdObject: { $toObjectId: "$stockId" } // ✅ Convert `stockId` to `ObjectId`
+          stockIdObject: { $toObjectId: "$stockId" }
         }
       },
       {
         $lookup: {
-          from: "stocks", // ✅ Ensure this matches your stock collection name
+          from: "stocks",
           localField: "stockIdObject",
           foreignField: "_id",
           as: "stockDetails"
@@ -48,7 +45,7 @@ export async function GET(req: NextRequest) {
       {
         $unwind: {
           path: "$stockDetails",
-          preserveNullAndEmptyArrays: true // ✅ Handle cases where stock details might be missing
+          preserveNullAndEmptyArrays: true
         }
       },
       {
@@ -58,21 +55,25 @@ export async function GET(req: NextRequest) {
           purchaseDate: 1,
           quantity: 1,
           unitPrice: 1,
-          totalCost: { $multiply: ["$quantity", "$unitPrice"] }, // ✅ Calculate total cost
+          totalCost: { $multiply: ["$quantity", "$unitPrice"] },
           stock: {
             name: "$stockDetails.name",
             categoryId: "$stockDetails.categoryId",
             unit: "$stockDetails.unit",
-          
           }
         }
       }
     ]).toArray();
 
-    return NextResponse.json({ success: true, data: purchases }, { status: 200 });
+    logger.info("Stock purchase report generated", "GET /api/stock-purchase/report", {
+      userId: session?.user?.id,
+      purchaseCount: purchases.length,
+    });
 
-  } catch (error) {
-    console.error("❌ Error fetching stock purchase report:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ success: true, data: purchases }, { status: 200 });
+  },
+  {
+    allowedRoles: ["ADMIN", "FINANCE"],
+    rateLimit: rateLimitConfigs.reports,
   }
-}
+);

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
+import { useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -30,8 +31,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { toast } from "sonner"
-import { useDropzone } from "react-dropzone"
+import { toast } from "react-hot-toast"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   FileVideo,
@@ -70,6 +70,9 @@ interface Training {
 }
 
 export default function TrainingPage() {
+  const { data: session } = useSession()
+  const userRole = session?.user?.role || ""
+  const isCustomer = userRole === "CUSTOMER"
   const [trainings, setTrainings] = useState<Training[]>([])
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState<string>("all")
@@ -85,6 +88,7 @@ export default function TrainingPage() {
     description: "",
     type: "video" as const,
   })
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const playerRef = useRef<ReactPlayer>(null)
 
@@ -93,9 +97,11 @@ export default function TrainingPage() {
     try {
       const response = await fetch("/api/training")
       const data = await response.json()
-      setTrainings(data)
+      // Extract the data array from the response
+      setTrainings(data.data || data || [])
     } catch (error) {
       toast.error("Failed to fetch trainings")
+      setTrainings([]) // Set empty array on error
     }
   }, [])
 
@@ -103,80 +109,248 @@ export default function TrainingPage() {
     fetchTrainings()
   }, [fetchTrainings])
 
-  // File upload handling
-  const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
-      const file = acceptedFiles[0]
-      if (!file) return
+  // Handle file selection with comprehensive validation
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
 
-      setIsUploading(true)
-      const formData = new FormData()
-      formData.append("title", newTraining.title)
-      formData.append("description", newTraining.description)
-      formData.append("type", newTraining.type)
-      formData.append("file", file)
+    const errors: string[] = []
+    
+    // Validate file type based on selected training type
+    const fileExtension = file.name.split('.').pop()?.toLowerCase() || ''
+    const validExtensionsByType: Record<string, string[]> = {
+      video: ['mp4', 'webm', 'mov', 'avi'],
+      audio: ['mp3', 'wav', 'ogg', 'm4a'],
+      pdf: ['pdf'],
+      text: ['txt', 'md', 'doc', 'docx'],
+    }
 
-      try {
-        const response = await fetch("/api/training", {
-          method: "POST",
-          body: formData,
+    const allowedExtensions = validExtensionsByType[newTraining.type] || []
+    if (!allowedExtensions.includes(fileExtension)) {
+      errors.push(`Invalid file type for ${newTraining.type} training. Allowed: ${allowedExtensions.join(', ')}`)
+    }
+
+    // Validate file size (max 100MB)
+    const maxSize = 100 * 1024 * 1024 // 100MB
+    if (file.size > maxSize) {
+      const fileSizeMB = (file.size / 1024 / 1024).toFixed(2)
+      errors.push(`File size (${fileSizeMB} MB) exceeds maximum of 100 MB`)
+    }
+
+    // Validate file is not empty
+    if (file.size === 0) {
+      errors.push("File cannot be empty")
+    }
+
+    if (errors.length > 0) {
+      toast.error(errors.join('. '))
+      e.target.value = ""
+      setSelectedFile(null)
+      return
+    }
+
+    setSelectedFile(file)
+    toast.success(`File selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`)
+  }
+
+  // Submit training form with comprehensive validation
+  const handleSubmit = async () => {
+    const errors: string[] = []
+
+    // Validate title
+    const trimmedTitle = newTraining.title.trim()
+    if (!trimmedTitle) {
+      errors.push("Title is required")
+    } else if (trimmedTitle.length > 200) {
+      errors.push(`Title must be less than 200 characters (current: ${trimmedTitle.length})`)
+    }
+
+    // Validate description
+    const trimmedDescription = newTraining.description.trim()
+    if (!trimmedDescription) {
+      errors.push("Description is required")
+    } else if (trimmedDescription.length > 2000) {
+      errors.push(`Description must be less than 2000 characters (current: ${trimmedDescription.length})`)
+    }
+
+    // Validate type
+    if (!newTraining.type) {
+      errors.push("Training type is required")
+    }
+
+    // Validate file
+    if (!selectedFile) {
+      errors.push("Please select a file to upload")
+    } else {
+      // Re-validate file type matches training type
+      const fileExtension = selectedFile.name.split('.').pop()?.toLowerCase() || ''
+      const validExtensionsByType: Record<string, string[]> = {
+        video: ['mp4', 'webm', 'mov', 'avi'],
+        audio: ['mp3', 'wav', 'ogg', 'm4a'],
+        pdf: ['pdf'],
+        text: ['txt', 'md', 'doc', 'docx'],
+      }
+      const allowedExtensions = validExtensionsByType[newTraining.type] || []
+      if (!allowedExtensions.includes(fileExtension)) {
+        errors.push(`File type (.${fileExtension}) does not match ${newTraining.type} training type. Allowed: ${allowedExtensions.join(', ')}`)
+      }
+    }
+
+    // Show all validation errors at once
+    if (errors.length > 0) {
+      toast.error(`Validation failed: ${errors.join('. ')}`)
+      return
+    }
+
+    setIsUploading(true)
+    setUploadProgress(0)
+    
+    const formData = new FormData()
+    formData.append("title", newTraining.title.trim())
+    formData.append("description", newTraining.description.trim())
+    formData.append("type", newTraining.type)
+    formData.append("file", selectedFile)
+
+    try {
+      // Use XMLHttpRequest for progress tracking
+      const xhr = new XMLHttpRequest()
+
+      // Track upload progress
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+          const percentComplete = Math.round((e.loaded / e.total) * 100)
+          setUploadProgress(percentComplete)
+        }
+      })
+
+      // Handle completion
+      const response = await new Promise<{ success: boolean; data?: any; message?: string; error?: string }>((resolve, reject) => {
+        xhr.addEventListener('load', () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const data = JSON.parse(xhr.responseText)
+              resolve(data)
+            } catch (e) {
+              resolve({ success: true, message: "Training created successfully" })
+            }
+          } else {
+            try {
+              const errorData = JSON.parse(xhr.responseText)
+              // Extract detailed error message
+              let errorMessage = errorData.error || errorData.message || "Upload failed"
+              
+              // If error has details array, show all errors
+              if (errorData.details && Array.isArray(errorData.details)) {
+                errorMessage = errorData.details.join('. ')
+              }
+              
+              // Check for database errors and provide helpful message
+              if (errorData.code === 'DATABASE_ERROR' || 
+                  errorMessage.includes("Database") || 
+                  errorMessage.includes("MongoDB") ||
+                  errorMessage.includes("connection failed")) {
+                errorMessage = "⚠️ Database connection failed. Please check your MongoDB connection. Your IP address may need to be whitelisted in MongoDB Atlas, or the database server may be temporarily unavailable. Please contact your administrator or try again later."
+              }
+              
+              reject(new Error(errorMessage))
+            } catch (e) {
+              reject(new Error(`Upload failed with status ${xhr.status}. Please try again.`))
+            }
+          }
         })
 
-        if (!response.ok) throw new Error("Upload failed")
+        xhr.addEventListener('error', () => {
+          reject(new Error("Network error occurred. Please check your internet connection and try again."))
+        })
 
-        toast.success("Training uploaded successfully")
-        setIsCreating(false)
-        fetchTrainings()
-      } catch (error) {
-        toast.error("Failed to upload training")
-      } finally {
-        setIsUploading(false)
-        setUploadProgress(0)
-        setNewTraining({ title: "", description: "", type: "video" })
+        xhr.addEventListener('abort', () => {
+          reject(new Error("Upload was cancelled"))
+        })
+
+        xhr.addEventListener('timeout', () => {
+          reject(new Error("Upload timeout. The file may be too large or your connection is slow. Please try again."))
+        })
+
+        xhr.open('POST', '/api/training')
+        xhr.send(formData)
+      })
+
+      if (!response.success && response.error) {
+        throw new Error(response.error)
       }
-    },
-    [newTraining, fetchTrainings],
-  )
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: {
-      "video/*": [".mp4", ".webm"],
-      "audio/*": [".mp3", ".wav"],
-      "application/pdf": [".pdf"],
-      "text/*": [".txt", ".md"],
-    },
-    disabled: !newTraining.title || !newTraining.description,
-  })
+      setUploadProgress(100)
+      toast.success(response.message || "Training created successfully")
+      
+      // Small delay to show 100% progress
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      setIsCreating(false)
+      setNewTraining({ title: "", description: "", type: "video" })
+      setSelectedFile(null)
+      await fetchTrainings()
+    } catch (error: any) {
+      // Show detailed error message
+      let errorMessage = error.message || "Failed to create training"
+      
+      // Check if it's a database error
+      if (errorMessage.includes("Database") || errorMessage.includes("MongoDB") || errorMessage.includes("connection failed")) {
+        errorMessage = "⚠️ Database connection failed. Please check your MongoDB connection. The server may be restarting or your IP address may need to be whitelisted in MongoDB Atlas. Please contact your administrator."
+      }
+      
+      // Show informative error with actionable message
+      toast.error(errorMessage, {
+        duration: 8000, // Show for 8 seconds for database errors
+      })
+      console.error("Training upload error:", error)
+    } finally {
+      setIsUploading(false)
+      setUploadProgress(0)
+    }
+  }
 
-  // Delete training
+  // Delete training with better error handling
   const deleteTraining = async (id: string) => {
     try {
-      await fetch(`/api/training/${id}`, {
+      const response = await fetch(`/api/training/${id}`, {
         method: "DELETE",
       })
-      toast.success("Training deleted successfully")
-      fetchTrainings()
-    } catch (error) {
-      toast.error("Failed to delete training")
+      
+      const data = await response.json()
+      
+      if (!response.ok) {
+        const errorMessage = data.error || data.message || "Failed to delete training"
+        throw new Error(errorMessage)
+      }
+      
+      toast.success(data.message || "Training deleted successfully")
+      await fetchTrainings()
+    } catch (error: any) {
+      const errorMessage = error.message || "Failed to delete training. Please try again."
+      toast.error(errorMessage, {
+        duration: 5000,
+      })
+      console.error("Training deletion error:", error)
     }
   }
 
   // Filter and sort trainings
-  const filteredTrainings = trainings
+  // Ensure trainings is always an array
+  const trainingsArray = Array.isArray(trainings) ? trainings : []
+  const filteredTrainings = trainingsArray
     .filter(
       (training) =>
-        training.title.toLowerCase().includes(search.toLowerCase()) &&
-        (typeFilter === "all" || training.type === typeFilter),
+        training?.title?.toLowerCase().includes(search.toLowerCase()) &&
+        (typeFilter === "all" || training?.type === typeFilter),
     )
     .sort((a, b) => {
       switch (sortBy) {
         case "title":
-          return a.title.localeCompare(b.title)
+          return (a.title || "").localeCompare(b.title || "")
         case "status":
-          return a.uploadStatus.localeCompare(b.uploadStatus)
+          return (a.uploadStatus || "").localeCompare(b.uploadStatus || "")
         case "progress":
-          return b.uploadProgress - a.uploadProgress
+          return (b.uploadProgress || 0) - (a.uploadProgress || 0)
         default:
           return 0
       }
@@ -249,78 +423,143 @@ export default function TrainingPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold">Training Management</h1>
-          <p className="text-muted-foreground mt-1">Create and manage training materials</p>
+          <p className="text-muted-foreground mt-1">
+            {isCustomer ? "View training materials" : "Create and manage training materials"}
+          </p>
         </div>
-        <Dialog open={isCreating} onOpenChange={setIsCreating}>
-          <DialogTrigger asChild>
-            <Button>
-              <Upload className="w-4 h-4 mr-2" />
-              Create Training
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+        {!isCustomer && (
+          <Dialog open={isCreating} onOpenChange={setIsCreating}>
+            <DialogTrigger asChild>
+              <Button>
+                <Upload className="w-4 h-4 mr-2" />
+                Create Training
+              </Button>
+            </DialogTrigger>
+          <DialogContent className="max-w-2xl bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle>Create New Training</DialogTitle>
-              <DialogDescription>Fill in the training details and upload your content</DialogDescription>
+              <DialogTitle className="text-white">Create New Training</DialogTitle>
+              <DialogDescription className="text-white/80">Fill in the training details and upload your content</DialogDescription>
             </DialogHeader>
             <div className="space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
+                  <Label htmlFor="title" className="text-white">
+                    Title <span className="text-red-400">*</span>
+                    {newTraining.title.trim().length > 0 && (
+                      <span className="text-xs text-white/70 ml-2">
+                        ({newTraining.title.trim().length}/200)
+                      </span>
+                    )}
+                  </Label>
                   <Input
                     id="title"
                     placeholder="Enter training title"
                     value={newTraining.title}
                     onChange={(e) => setNewTraining((prev) => ({ ...prev, title: e.target.value }))}
+                    className={`bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70 ${
+                      newTraining.title.trim().length > 200 ? 'border-red-500' : ''
+                    }`}
+                    maxLength={200}
                   />
+                  {newTraining.title.trim().length > 200 && (
+                    <p className="text-xs text-red-400">Title exceeds 200 characters</p>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description" className="text-white">
+                    Description <span className="text-red-400">*</span>
+                    {newTraining.description.trim().length > 0 && (
+                      <span className="text-xs text-white/70 ml-2">
+                        ({newTraining.description.trim().length}/2000)
+                      </span>
+                    )}
+                  </Label>
                   <Textarea
                     id="description"
                     placeholder="Enter training description"
                     value={newTraining.description}
                     onChange={(e) => setNewTraining((prev) => ({ ...prev, description: e.target.value }))}
-                    className="min-h-[100px]"
+                    className={`min-h-[100px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70 ${
+                      newTraining.description.trim().length > 2000 ? 'border-red-500' : ''
+                    }`}
+                    maxLength={2000}
                   />
+                  {newTraining.description.trim().length > 2000 && (
+                    <p className="text-xs text-red-400">Description exceeds 2000 characters</p>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <Label>Type</Label>
+                  <Label className="text-white">Type</Label>
                   <Select
                     value={newTraining.type}
                     onValueChange={(value: "video" | "pdf" | "audio" | "text") =>
                       setNewTraining((prev) => ({ ...prev, type: value }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="video">Video</SelectItem>
-                      <SelectItem value="pdf">PDF</SelectItem>
-                      <SelectItem value="audio">Audio</SelectItem>
-                      <SelectItem value="text">Text</SelectItem>
+                    <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+                      <SelectItem value="video" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Video</SelectItem>
+                      <SelectItem value="pdf" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">PDF</SelectItem>
+                      <SelectItem value="audio" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Audio</SelectItem>
+                      <SelectItem value="text" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Text</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
-              <div
-                {...getRootProps()}
-                className={`
-                  border-2 border-dashed rounded-lg p-8 text-center cursor-pointer
-                  transition-colors duration-200
-                  ${isDragActive ? "border-primary bg-primary/5" : "border-border"}
-                  ${!newTraining.title || !newTraining.description ? "opacity-50 cursor-not-allowed" : ""}
-                `}
-              >
-                <input {...getInputProps()} />
-                <Upload className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  {!newTraining.title || !newTraining.description
-                    ? "Please fill in the title and description first"
-                    : "Drag and drop your file here or click to browse"}
-                </p>
-                <p className="text-xs text-muted-foreground mt-2">Supported formats: Video, Audio, PDF, Text</p>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-white">Upload File</Label>
+                  <div className="flex items-center gap-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => document.getElementById("file-upload")?.click()}
+                      disabled={isUploading}
+                      className="bg-[#662b9e] border-[#932b9e] text-white hover:bg-[#932b9e]"
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      Choose File
+                    </Button>
+                    <input
+                      id="file-upload"
+                      type="file"
+                      onChange={handleFileSelect}
+                      accept="video/*,audio/*,.pdf,.txt,.md"
+                      className="hidden"
+                      disabled={isUploading}
+                    />
+                    {selectedFile && (
+                      <div className="flex-1 flex items-center gap-2">
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-white">
+                            {selectedFile.name}
+                          </p>
+                          <p className="text-xs text-white/70">
+                            {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedFile(null)
+                            const input = document.getElementById("file-upload") as HTMLInputElement
+                            if (input) input.value = ""
+                          }}
+                          className="text-white hover:text-white/80 hover:bg-[#932b9e]"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-white/70 mt-2">
+                    Supported formats: Video (MP4, WebM), Audio (MP3, WAV), PDF, Text (TXT, MD). Max size: 100MB
+                  </p>
+                </div>
               </div>
               {isUploading && (
                 <div className="space-y-2">
@@ -332,8 +571,42 @@ export default function TrainingPage() {
                 </div>
               )}
             </div>
+            <div className="flex justify-end gap-3 pt-4 border-t border-[#932b9e]">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsCreating(false)
+                  setNewTraining({ title: "", description: "", type: "video" })
+                  setSelectedFile(null)
+                }}
+                disabled={isUploading}
+                className="border-[#932b9e] text-white hover:bg-[#932b9e]"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isUploading || !newTraining.title.trim() || !newTraining.description.trim() || !selectedFile}
+                className="bg-[#932b9e] hover:bg-[#7a1f7a] text-white"
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Create Training
+                  </>
+                )}
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
+        )}
       </div>
 
       <Card>
@@ -424,17 +697,18 @@ export default function TrainingPage() {
               >
                 <Card className="overflow-hidden transition-all duration-200 hover:shadow-lg">
                   <CardHeader className="space-y-4">
-                    <div className="flex items-start justify-between">
+                      <div className="flex items-start justify-between">
                       <div className="flex items-center space-x-2">
                         <div className="p-2 bg-secondary rounded-lg">{getIcon(training.type)}</div>
                         {getStatusBadge(training.uploadStatus)}
                       </div>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100">
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </AlertDialogTrigger>
+                      {!isCustomer && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
@@ -454,6 +728,7 @@ export default function TrainingPage() {
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
+                      )}
                     </div>
                     <div className="space-y-1">
                       <CardTitle className="flex items-center justify-between">
@@ -554,31 +829,33 @@ export default function TrainingPage() {
                             <Download className="h-4 w-4" />
                           </Button>
                         )}
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the training material and
-                                remove all associated data.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => deleteTraining(training._id)}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        {!isCustomer && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon">
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This action cannot be undone. This will permanently delete the training material and
+                                  remove all associated data.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => deleteTraining(training._id)}
+                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                >
+                                  Delete
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -590,10 +867,10 @@ export default function TrainingPage() {
       </AnimatePresence>
 
       <Dialog open={!!selectedTraining} onOpenChange={() => setSelectedTraining(null)}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-4xl bg-[#662b9e] border-2 border-[#932b9e]">
           <DialogHeader>
-            <DialogTitle>{selectedTraining?.title}</DialogTitle>
-            <DialogDescription>{selectedTraining?.description}</DialogDescription>
+            <DialogTitle className="text-white">{selectedTraining?.title || "Training Details"}</DialogTitle>
+            <DialogDescription className="text-white/80">{selectedTraining?.description || "View training material details"}</DialogDescription>
           </DialogHeader>
           <Tabs defaultValue="preview" className="w-full">
             <TabsList className="grid w-full grid-cols-2">

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { Toaster, toast } from "react-hot-toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -108,13 +109,18 @@ export default function FeedbackManagement() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newFeedback),
       })
-      if (response.ok) {
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success("Feedback added successfully")
         fetchFeedback()
         setNewFeedback({ fullName: "", rating: 0, message: "", visibility: "PRIVATE" })
         setIsAddModalOpen(false)
+      } else {
+        toast.error(data.message || "Failed to add feedback")
       }
     } catch (error) {
       console.error("Error adding feedback:", error)
+      toast.error("An error occurred while adding feedback")
     }
   }
 
@@ -127,13 +133,18 @@ export default function FeedbackManagement() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editingFeedback),
       })
-      if (response.ok) {
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success("Feedback updated successfully")
         fetchFeedback()
         setEditingFeedback(null)
         setIsEditModalOpen(false)
+      } else {
+        toast.error(data.message || "Failed to update feedback")
       }
     } catch (error) {
       console.error("Error updating feedback:", error)
+      toast.error("An error occurred while updating feedback")
     }
   }
 
@@ -142,11 +153,16 @@ export default function FeedbackManagement() {
       const response = await fetch(`/api/feedback/${id}`, {
         method: "DELETE",
       })
-      if (response.ok) {
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success("Feedback deleted successfully")
         fetchFeedback()
+      } else {
+        toast.error(data.message || "Failed to delete feedback")
       }
     } catch (error) {
       console.error("Error deleting feedback:", error)
+      toast.error("An error occurred while deleting feedback")
     }
   }
 
@@ -180,6 +196,7 @@ export default function FeedbackManagement() {
 
   return (
     <div className="container mx-auto p-4 space-y-8">
+      <Toaster position="top-right" />
       <h1 className="text-3xl font-bold">Feedback Management Dashboard</h1>
 
       <div className="flex justify-between items-center">
@@ -198,10 +215,10 @@ export default function FeedbackManagement() {
               <Plus className="mr-2 h-4 w-4" /> Add Feedback
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e]">
             <DialogHeader>
-              <DialogTitle>Add New Feedback</DialogTitle>
-              <DialogDescription>Fill in the details to add new feedback.</DialogDescription>
+              <DialogTitle className="text-white">Add New Feedback</DialogTitle>
+              <DialogDescription className="text-white/80">Fill in the details to add new feedback.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleAddFeedback} className="space-y-4">
               <Input
@@ -277,14 +294,21 @@ export default function FeedbackManagement() {
                       <div className="flex space-x-2">
                         <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
                           <DialogTrigger asChild>
-                            <Button variant="outline" size="icon" onClick={() => setEditingFeedback(feedback)}>
+                            <Button 
+                              variant="outline" 
+                              size="icon" 
+                              onClick={() => {
+                                setEditingFeedback(feedback)
+                                setIsEditModalOpen(true)
+                              }}
+                            >
                               <Edit className="h-4 w-4" />
                             </Button>
                           </DialogTrigger>
-                          <DialogContent>
+                          <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
                             <DialogHeader>
-                              <DialogTitle>Edit Feedback</DialogTitle>
-                              <DialogDescription>Update the feedback details.</DialogDescription>
+                              <DialogTitle className="text-white">Edit Feedback</DialogTitle>
+                              <DialogDescription className="text-white/80">Update the feedback details.</DialogDescription>
                             </DialogHeader>
                             {editingFeedback && (
                               <form onSubmit={handleUpdateFeedback} className="space-y-4">

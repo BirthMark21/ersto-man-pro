@@ -57,19 +57,27 @@ export function NavBar() {
     return (
       <Link
         href={href}
-        className={`relative flex items-center text-base font-medium transition-colors duration-200 ${
-          isActive ? "text-[#1a1942]" : "text-gray-600 hover:text-[#1a1942]"
+        prefetch={true}
+        className={`relative flex items-center text-base font-semibold transition-all duration-300 px-3 py-2 rounded-lg group ${
+          isActive 
+            ? "text-white bg-[#662b9e]/30 shadow-lg" 
+            : "text-white/80 hover:text-white hover:bg-[#662b9e]/20"
         }`}
       >
-        <Icon className="w-5 h-5 mr-2 md:mr-0 md:w-0 md:h-0" />
-        <span className="md:inline">{children}</span>
+        <Icon className={`w-5 h-5 mr-2 transition-transform duration-300 group-hover:scale-110 ${isActive ? 'text-white' : 'text-white/70'}`} />
+        <span className="md:inline relative z-10">{children}</span>
         {isActive && (
           <motion.div
-            className="absolute bottom-0 left-0 w-full h-0.5 bg-[#1a1942]"
-            layoutId="underline"
+            className="absolute inset-0 bg-gradient-to-r from-[#662b9e]/40 to-[#932b9e]/40 rounded-lg -z-0"
+            layoutId="activeBackground"
             initial={false}
+            transition={{ type: "spring", stiffness: 380, damping: 30 }}
           />
         )}
+        <motion.div
+          className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-white rounded-full group-hover:w-full group-hover:left-0 transition-all duration-300"
+          initial={false}
+        />
       </Link>
     )
   }
@@ -144,13 +152,13 @@ export function NavBar() {
     return (
       <>
         <Link href="/login">
-          <Button variant="ghost" size="sm" className="hidden md:inline-flex mr-2">
+          <Button variant="ghost" size="sm" className="hidden md:inline-flex mr-2 text-white hover:bg-white/20 hover:text-white border border-white/20">
             <LogIn className="w-4 h-4 mr-2" />
             Login
           </Button>
         </Link>
         <Link href="/register">
-          <Button variant="default" size="sm" className="hidden md:inline-flex">
+          <Button variant="default" size="sm" className="hidden md:inline-flex bg-gradient-to-r from-[#662b9e] to-[#932b9e] hover:from-[#7a2a8a] hover:to-[#a03aa8] text-white shadow-lg hover:shadow-xl transition-all duration-300">
             <UserPlus className="w-4 h-4 mr-2" />
             Register
           </Button>
@@ -160,14 +168,27 @@ export function NavBar() {
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
+    <header className="sticky top-0 z-50 bg-gradient-to-r from-[#1a3a5a] via-[#0f2a47] to-[#1a3a5a] shadow-2xl backdrop-blur-md border-b border-white/10">
       <div className="px-4 mx-auto max-w-7xl sm:px-6 lg:px-8">
         <nav className="flex items-center justify-between h-16 md:h-20">
-          <div className="flex items-center">
-            <Link href="/" className="flex items-center">
-              <Image src="/man_logo.png" alt="Manyazewal Logo" width={80} height={80} className="w-auto h-10 md:h-12" />
+          <motion.div 
+            className="flex items-center"
+            whileHover={{ scale: 1.05 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Link href="/" className="flex items-center group">
+              <div className="relative">
+                <Image 
+                  src="/man_logo.png" 
+                  alt="Manyazewal Logo" 
+                  width={80} 
+                  height={80} 
+                  className="w-auto h-10 md:h-12 transition-transform duration-300 group-hover:scale-110" 
+                />
+                <div className="absolute inset-0 bg-white/20 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              </div>
             </Link>
-          </div>
+          </motion.div>
 
           <div className="hidden md:flex md:items-center md:justify-center md:gap-8">
             {navLinks.map((link) => (
@@ -184,7 +205,7 @@ export function NavBar() {
                 size="icon"
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
                 aria-label="Toggle menu"
-                className="text-[#1a1942]"
+                className="text-white hover:bg-white/20 hover:text-white"
               >
                 <AnimatePresence initial={false} mode="wait">
                   <motion.div
@@ -210,7 +231,7 @@ export function NavBar() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="md:hidden bg-white border-t border-gray-100"
+            className="md:hidden bg-gradient-to-b from-[#1a3a5a] to-[#0f2a47] border-t border-white/10 backdrop-blur-md"
           >
             <div className="px-4 py-4 space-y-4">
               {navLinks.map((link) => (

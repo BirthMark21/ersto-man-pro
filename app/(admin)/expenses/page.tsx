@@ -43,8 +43,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Toaster } from "react-hot-toast"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "react-hot-toast"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import {
@@ -202,9 +201,9 @@ const CostForm = ({
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel className="text-white">Title</FormLabel>
               <FormControl>
-                <Input placeholder="Enter cost title" {...field} />
+                <Input placeholder="Enter cost title" {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -215,9 +214,9 @@ const CostForm = ({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel className="text-white">Description</FormLabel>
               <FormControl>
-                <Textarea placeholder="Enter cost description" {...field} />
+                <Textarea placeholder="Enter cost description" {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -229,13 +228,14 @@ const CostForm = ({
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Amount</FormLabel>
+                <FormLabel className="text-white">Amount</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
                     placeholder="Enter amount"
                     {...field}
                     onChange={(e) => field.onChange(Number.parseFloat(e.target.value))}
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   />
                 </FormControl>
                 <FormMessage />
@@ -247,16 +247,16 @@ const CostForm = ({
             name="category"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Category</FormLabel>
+                <FormLabel className="text-white">Category</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent>
+                  <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                     {/* Restaurant-Related Categories */}
-                    <SelectItem value="Food and Beverage Supplies">Food and Beverage Supplies</SelectItem>
+                    <SelectItem value="Food and Beverage Supplies" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Food and Beverage Supplies</SelectItem>
                     <SelectItem value="Kitchen Equipment Maintenance">Kitchen Equipment Maintenance</SelectItem>
                     <SelectItem value="Dining Area Furniture and Fixtures">
                       Dining Area Furniture and Fixtures
@@ -366,7 +366,7 @@ const CostForm = ({
                     <SelectItem value="Board Meeting Expenses">Board Meeting Expenses</SelectItem>
                     <SelectItem value="Charitable Donations">Charitable Donations</SelectItem>
                     <SelectItem value="Custom Website Maintenance">Custom Website Maintenance</SelectItem>
-                    <SelectItem value="Others">Others</SelectItem>
+                    <SelectItem value="Others" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Others</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -380,20 +380,20 @@ const CostForm = ({
             name="date"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Date</FormLabel>
+                <FormLabel className="text-white">Date</FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
                         variant={"outline"}
-                        className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                        className={cn("w-full pl-3 text-left font-normal bg-[#662b9e] border-[#932b9e] text-white", !field.value && "text-white/70")}
                       >
                         {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
                         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent className="w-auto p-0 bg-[#932b9e] border-[#662b9e] text-white" align="start">
                     <Calendar
                       mode="single"
                       selected={field.value}
@@ -412,17 +412,17 @@ const CostForm = ({
             name="priority"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Priority</FormLabel>
+                <FormLabel className="text-white">Priority</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                       <SelectValue placeholder="Select priority" />
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
+                  <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+                    <SelectItem value="Low" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Low</SelectItem>
+                    <SelectItem value="Medium" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Medium</SelectItem>
+                    <SelectItem value="High" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">High</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -435,11 +435,11 @@ const CostForm = ({
           name="tags"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tags</FormLabel>
+              <FormLabel className="text-white">Tags</FormLabel>
               <FormControl>
-                <Input placeholder="Enter tags, separated by commas" {...field} />
+                <Input placeholder="Enter tags, separated by commas" {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
               </FormControl>
-              <FormDescription>Enter tags separated by commas (e.g., "office, rent, monthly")</FormDescription>
+              <FormDescription className="text-white/70">Enter tags separated by commas (e.g., "office, rent, monthly")</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -454,8 +454,8 @@ const CostForm = ({
                   <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                 </FormControl>
                 <div className="space-y-1 leading-none">
-                  <FormLabel>Recurring Cost</FormLabel>
-                  <FormDescription>This cost repeats on a regular basis</FormDescription>
+                  <FormLabel className="text-white">Recurring Cost</FormLabel>
+                  <FormDescription className="text-white/70">This cost repeats on a regular basis</FormDescription>
                 </div>
               </FormItem>
             )}
@@ -465,18 +465,18 @@ const CostForm = ({
             name="frequency"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Frequency</FormLabel>
+                <FormLabel className="text-white">Frequency</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                       <SelectValue placeholder="Select frequency" />
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent>
-                    <SelectItem value="Daily">Daily</SelectItem>
-                    <SelectItem value="Weekly">Weekly</SelectItem>
-                    <SelectItem value="Monthly">Monthly</SelectItem>
-                    <SelectItem value="Yearly">Yearly</SelectItem>
+                  <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+                    <SelectItem value="Daily" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Daily</SelectItem>
+                    <SelectItem value="Weekly" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Weekly</SelectItem>
+                    <SelectItem value="Monthly" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Monthly</SelectItem>
+                    <SelectItem value="Yearly" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Yearly</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -489,9 +489,9 @@ const CostForm = ({
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Notes</FormLabel>
+              <FormLabel className="text-white">Notes</FormLabel>
               <FormControl>
-                <Textarea placeholder="Additional notes" {...field} />
+                <Textarea placeholder="Additional notes" {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -502,16 +502,16 @@ const CostForm = ({
           name="status"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Status</FormLabel>
+              <FormLabel className="text-white">Status</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
                 </FormControl>
-                <SelectContent>
-                  <SelectItem value="Paid">Paid</SelectItem>
-                  <SelectItem value="Pending">Pending</SelectItem>
+                <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+                  <SelectItem value="Paid" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Paid</SelectItem>
+                  <SelectItem value="Pending" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Pending</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -755,10 +755,10 @@ const CostTable = ({
                           <Edit2 className="mr-2 h-4 w-4" /> Edit
                         </DropdownMenuItem>
                       </DialogTrigger>
-                      <DialogContent className="sm:max-w-[650px] bg-white p-6 rounded-lg shadow-lg z-50">
+                      <DialogContent className="sm:max-w-[650px] bg-[#662b9e] border-2 border-[#932b9e] p-6 rounded-lg shadow-lg z-50">
                         <DialogHeader>
-                          <DialogTitle>Edit Cost</DialogTitle>
-                          <DialogDescription>Make changes to this cost</DialogDescription>
+                          <DialogTitle className="text-white">Edit Cost</DialogTitle>
+                          <DialogDescription className="text-white/80">Make changes to this cost</DialogDescription>
                         </DialogHeader>
                         <CostForm
                           mode="edit"
@@ -819,7 +819,6 @@ export default function CostManagementPage() {
   const [filterStatus, setFilterStatus] = useState<Cost["status"] | null>(null)
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: "date", direction: "desc" })
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const { toast } = useToast()
 
   useEffect(() => {
     fetchCosts()
@@ -837,11 +836,7 @@ export default function CostManagementPage() {
     } catch (error) {
       console.error("Error fetching costs:", error)
       setError(error instanceof Error ? error.message : "An unknown error occurred")
-      toast({
-        title: "Error",
-        description: "Failed to fetch costs. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to fetch costs. Please try again.")
     } finally {
       setIsLoading(false)
     }
@@ -860,19 +855,12 @@ export default function CostManagementPage() {
       if (response.success) {
         console.log("Cost added successfully:", response.data)
         setCosts((prevCosts) => [...prevCosts, response.data!])
-        toast({
-          title: "Success",
-          description: "Cost added successfully!"
-        })
+        toast.success("Cost added successfully!")
         setIsDialogOpen(false)
       }
     } catch (error) {
       console.error("Error adding cost:", error)
-      toast({
-        title: "Error",
-        description: "Failed to add cost. Please try again.",
-        variant: "destructive"
-      })
+      toast.error("Failed to add cost. Please try again.")
     }
   }
 
@@ -889,18 +877,11 @@ export default function CostManagementPage() {
       if (response.success) {
         console.log("Cost updated successfully:", response.data)
         setCosts((prevCosts) => prevCosts.map((cost) => (cost._id === id ? response.data! : cost)))
-        toast({
-          title: "Success",
-          description: "Cost updated successfully!",
-        })
+        toast.success("Cost updated successfully!")
       }
     } catch (error) {
       console.error("Error updating cost:", error)
-      toast({
-        title: "Error", 
-        description: "Failed to update cost. Please try again.",
-        variant: "destructive",
-      })
+      toast.error("Failed to update cost. Please try again.")
     }
   }
 
@@ -911,18 +892,11 @@ export default function CostManagementPage() {
       if (response.success) {
         console.log("Cost deleted successfully")
         setCosts((prevCosts) => prevCosts.filter((cost) => cost._id !== id))
-        toast({
-          title: "Success",
-          description: "Cost deleted successfully!"
-        })
+        toast.success("Cost deleted successfully!")
       }
     } catch (error) {
       console.error("Error deleting cost:", error)
-      toast({
-        title: "Error",
-        description: "Failed to delete cost. Please try again.",
-        variant: "destructive"
-      })
+      toast.error("Failed to delete cost. Please try again.")
     }
   }
 
@@ -976,10 +950,10 @@ export default function CostManagementPage() {
                 <Plus className="mr-2 h-4 w-4" /> Add New Cost
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[650px] bg-white p-6 rounded-lg shadow-lg z-50">
+            <DialogContent className="sm:max-w-[650px] bg-[#662b9e] border-2 border-[#932b9e] p-6 rounded-lg shadow-lg z-50">
               <DialogHeader>
-                <DialogTitle>Add New Cost</DialogTitle>
-                <DialogDescription>Fill in the details below to add a new cost.</DialogDescription>
+                <DialogTitle className="text-white">Add New Cost</DialogTitle>
+                <DialogDescription className="text-white/80">Fill in the details below to add a new cost.</DialogDescription>
               </DialogHeader>
               <CostForm onSubmit={handleAddCost} onClose={() => setIsDialogOpen(false)} />
             </DialogContent>
@@ -1167,7 +1141,6 @@ export default function CostManagementPage() {
           </CardContent>
         </Card>
       </main>
-      <Toaster position="top-right" />
     </div>
   )
 }

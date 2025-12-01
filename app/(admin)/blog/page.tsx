@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
-import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import React, { useState, useMemo, useEffect } from "react"
+import { useSession } from "next-auth/react"
 import { useDebounce } from "use-debounce"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -87,6 +87,9 @@ const deleteBlog = async (id: string) => {
 }
 
 function BlogManagement() {
+  const { data: session } = useSession()
+  const userRole = session?.user?.role || ""
+  const isCustomer = userRole === "CUSTOMER"
   const [searchTerm, setSearchTerm] = useState("")
   const [debouncedSearchTerm] = useDebounce(searchTerm, 300)
   const [selectedCategory, setSelectedCategory] = useState<string>("")
@@ -94,44 +97,87 @@ function BlogManagement() {
   const [editingBlog, setEditingBlog] = useState<Blog | null>(null)
   const [viewingBlog, setViewingBlog] = useState<Blog | null>(null)
 
-  const queryClient = useQueryClient()
+  const [blogs, setBlogs] = useState<Blog[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isError, setIsError] = useState(false)
+  const [currentPage, setCurrentPage] = useState(0)
+  const [hasNextPage, setHasNextPage] = useState(false)
+  const [isFetchingNextPage, setIsFetchingNextPage] = useState(false)
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, refetch } = useInfiniteQuery({
-    queryKey: ["blogs", debouncedSearchTerm, selectedCategory],
-    queryFn: ({ pageParam = 0 }) =>
-      fetchBlogs({ pageParam, searchTerm: debouncedSearchTerm, category: selectedCategory }),
-    getNextPageParam: (lastPage, pages) => (lastPage.data.length === ITEMS_PER_PAGE ? pages.length : undefined),
-    initialPageParam: 0,
-  })
+  // Load blogs
+  const loadBlogs = async (page = 0, append = false) => {
+    try {
+      if (page === 0) setIsLoading(true)
+      else setIsFetchingNextPage(true)
+      
+      const result = await fetchBlogs({ pageParam: page, searchTerm: debouncedSearchTerm, category: selectedCategory })
+      
+      if (append) {
+        setBlogs(prev => [...prev, ...result.data])
+      } else {
+        setBlogs(result.data)
+      }
+      
+      setHasNextPage(result.data.length === ITEMS_PER_PAGE)
+      setCurrentPage(page)
+      setIsError(false)
+    } catch (error) {
+      console.error("Error loading blogs:", error)
+      setIsError(true)
+      toast.error("Failed to load blogs")
+    } finally {
+      setIsLoading(false)
+      setIsFetchingNextPage(false)
+    }
+  }
 
-  const createMutation = useMutation({
-    mutationFn: createBlog,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["blogs"] })
+  useEffect(() => {
+    loadBlogs(0, false)
+  }, [debouncedSearchTerm, selectedCategory])
+
+  const fetchNextPage = () => {
+    if (hasNextPage && !isFetchingNextPage) {
+      loadBlogs(currentPage + 1, true)
+    }
+  }
+
+  const refetch = () => {
+    loadBlogs(0, false)
+  }
+
+  const handleCreateBlog = async (data: BlogFormData) => {
+    try {
+      await createBlog(data)
       toast.success("Blog created successfully")
       setIsCreateDialogOpen(false)
-    },
-    onError: () => toast.error("Failed to create blog"),
-  })
+      refetch()
+    } catch (error) {
+      toast.error("Failed to create blog")
+    }
+  }
 
-  const updateMutation = useMutation({
-    mutationFn: updateBlog,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["blogs"] })
+  const handleUpdateBlog = async (data: BlogFormData) => {
+    if (!editingBlog) return
+    try {
+      await updateBlog(editingBlog._id, data)
       toast.success("Blog updated successfully")
       setEditingBlog(null)
-    },
-    onError: () => toast.error("Failed to update blog"),
-  })
+      refetch()
+    } catch (error) {
+      toast.error("Failed to update blog")
+    }
+  }
 
-  const deleteMutation = useMutation({
-    mutationFn: deleteBlog,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["blogs"] })
+  const handleDeleteBlog = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this blog?")) return
+    try {
+      await deleteBlog(id)
       toast.success("Blog deleted successfully")
-    },
-    onError: () => toast.error("Failed to delete blog"),
-  })
+      refetch()
+    } catch (error) {
+      toast.error("Failed to delete blog")
+    }
+  }
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value)
@@ -141,21 +187,6 @@ function BlogManagement() {
     setSelectedCategory(value)
   }
 
-  const handleCreateBlog = (data: BlogFormData) => {
-    createMutation.mutate(data)
-  }
-
-  const handleUpdateBlog = (data: BlogFormData) => {
-    if (editingBlog) {
-      updateMutation.mutate({ id: editingBlog._id, data })
-    }
-  }
-
-  const handleDeleteBlog = (id: string) => {
-    if (window.confirm("Are you sure you want to delete this blog?")) {
-      deleteMutation.mutate(id)
-    }
-  }
 
   const BlogForm = ({ initialData, onSubmit }: { initialData?: Blog; onSubmit: (data: BlogFormData) => void }) => {
     const [formData, setFormData] = useState<BlogFormData>({
@@ -206,22 +237,22 @@ function BlogManagement() {
 
     return (
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Input name="title" value={formData.title} onChange={handleChange} placeholder="Title" required />
+        <Input name="title" value={formData.title} onChange={handleChange} placeholder="Title" required className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
         <Textarea
           name="content"
           value={formData.content}
           onChange={handleChange}
           placeholder="Content"
           required
-          className="min-h-[200px]"
+          className="min-h-[200px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
         />
         <Select value={formData.category} onValueChange={handleCategoryChange}>
-          <SelectTrigger>
+          <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
             <SelectValue placeholder="Select category" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
             {CATEGORIES.map((category) => (
-              <SelectItem key={category} value={category}>
+              <SelectItem key={category} value={category} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                 {category}
               </SelectItem>
             ))}
@@ -232,12 +263,14 @@ function BlogManagement() {
           value={formData.tags.join(", ")}
           onChange={handleTagChange}
           placeholder="Tags (comma-separated)"
+          className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
         />
         <Input
           name="publishedAt"
           type="datetime-local"
           value={formData.publishedAt.slice(0, 16)}
           onChange={handleChange}
+          className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
         />
         <div className="flex items-center space-x-2">
           <Checkbox
@@ -310,14 +343,16 @@ function BlogManagement() {
             <Button variant="outline" size="sm" onClick={() => setViewingBlog(blog)}>
               <Eye className="h-4 w-4 mr-1" /> View
             </Button>
-            <div>
-              <Button variant="outline" size="sm" onClick={() => setEditingBlog(blog)} className="mr-2">
-                <Edit className="h-4 w-4 mr-1" /> Edit
-              </Button>
-              <Button variant="destructive" size="sm" onClick={() => handleDeleteBlog(blog._id)}>
-                <Trash2 className="h-4 w-4 mr-1" /> Delete
-              </Button>
-            </div>
+            {!isCustomer && (
+              <div>
+                <Button variant="outline" size="sm" onClick={() => setEditingBlog(blog)} className="mr-2">
+                  <Edit className="h-4 w-4 mr-1" /> Edit
+                </Button>
+                <Button variant="destructive" size="sm" onClick={() => handleDeleteBlog(blog._id)}>
+                  <Trash2 className="h-4 w-4 mr-1" /> Delete
+                </Button>
+              </div>
+            )}
           </CardFooter>
         </Card>
       </motion.div>
@@ -368,20 +403,22 @@ function BlogManagement() {
           <Button onClick={() => refetch()} className="flex-grow md:flex-grow-0">
             <RefreshCw className="h-4 w-4 mr-2" /> Refresh
           </Button>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="flex-grow md:flex-grow-0">
-                <Plus className="h-4 w-4 mr-2" /> Create Blog
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Create New Blog</DialogTitle>
-                <DialogDescription>Fill in the details for the new blog post.</DialogDescription>
-              </DialogHeader>
-              <BlogForm onSubmit={handleCreateBlog} />
-            </DialogContent>
-          </Dialog>
+          {!isCustomer && (
+            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="flex-grow md:flex-grow-0">
+                  <Plus className="h-4 w-4 mr-2" /> Create Blog
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px] bg-[#662b9e] border-2 border-[#932b9e] text-white">
+                <DialogHeader>
+                  <DialogTitle className="text-white">Create New Blog</DialogTitle>
+                  <DialogDescription className="text-white/80">Fill in the details for the new blog post.</DialogDescription>
+                </DialogHeader>
+                <BlogForm onSubmit={handleCreateBlog} />
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
 
@@ -397,12 +434,8 @@ function BlogManagement() {
         <>
           <AnimatePresence>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {data?.pages.map((page, i) => (
-                <React.Fragment key={i}>
-                  {page.data.map((blog: Blog) => (
+              {blogs.map((blog: Blog) => (
                     <BlogCard key={blog._id} blog={blog} />
-                  ))}
-                </React.Fragment>
               ))}
             </div>
           </AnimatePresence>
@@ -427,20 +460,20 @@ function BlogManagement() {
       )}
 
       <Dialog open={!!editingBlog} onOpenChange={(open) => !open && setEditingBlog(null)}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] bg-[#662b9e] border-2 border-[#932b9e] text-white">
           <DialogHeader>
-            <DialogTitle>Edit Blog</DialogTitle>
-            <DialogDescription>Update the details of the blog post.</DialogDescription>
+            <DialogTitle className="text-white">Edit Blog</DialogTitle>
+            <DialogDescription className="text-white/80">Update the details of the blog post.</DialogDescription>
           </DialogHeader>
           {editingBlog && <BlogForm initialData={editingBlog} onSubmit={handleUpdateBlog} />}
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!viewingBlog} onOpenChange={(open) => !open && setViewingBlog(null)}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent className="sm:max-w-[700px] bg-[#662b9e] border-2 border-[#932b9e] text-white">
           <DialogHeader>
-            <DialogTitle>{viewingBlog?.title}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-white">{viewingBlog?.title}</DialogTitle>
+            <DialogDescription className="text-white/80">
               Published on{" "}
               {viewingBlog?.publishedAt && !isNaN(new Date(viewingBlog.publishedAt).getTime())
                 ? format(new Date(viewingBlog.publishedAt), "PPP")
@@ -474,15 +507,5 @@ function BlogManagement() {
   )
 }
 
-function BlogManagementWrapper() {
-  const [queryClient] = React.useState(() => new QueryClient())
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <BlogManagement />
-    </QueryClientProvider>
-  )
-}
-
-export default BlogManagementWrapper
+export default BlogManagement
 

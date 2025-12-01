@@ -444,10 +444,10 @@ export default function DashboardPage() {
         </Tabs>
       </div>
       <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent className="sm:max-w-[700px] bg-[#662b9e] border-2 border-[#932b9e]">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold">Order Details</DialogTitle>
-            <DialogDescription>Full details for order {selectedOrder?.orderNumber}</DialogDescription>
+            <DialogTitle className="text-2xl font-bold text-white">Order Details</DialogTitle>
+            <DialogDescription className="text-white/80">Full details for order {selectedOrder?.orderNumber}</DialogDescription>
           </DialogHeader>
           <ScrollArea className="mt-8 max-h-[70vh]">
             {selectedOrder && selectedWaitress && (

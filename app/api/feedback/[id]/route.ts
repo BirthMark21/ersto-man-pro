@@ -1,63 +1,87 @@
 import { NextRequest, NextResponse } from "next/server";
-import clientPromise  from "@/lib/mongodb"; // Your MongoDB connection utility
+import clientPromise from "@/lib/mongodb";
 import { FeedbackSchema } from "@/models/Feedback";
 import { ObjectId } from "mongodb";
+import { createGetRoute, createPutRoute, createDeleteRoute } from "@/lib/api-wrapper";
+import { validateObjectId } from "@/lib/validation";
+import { ValidationError, NotFoundError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-// PUT: Update Feedback
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const dbClient = await clientPromise;
-    const db = dbClient.db();
-    const feedbackId = params.id;
+export const GET = createGetRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid feedback ID");
+    }
 
-    // Validate the feedback ID
-    if (!ObjectId.isValid(feedbackId)) {
-      return NextResponse.json({ error: "Invalid feedback ID" }, { status: 400 });
+    const client = await clientPromise;
+    const db = client.db();
+    const feedback = await db.collection("feedback").findOne({ _id: new ObjectId(id) });
+
+    if (!feedback) {
+      throw new NotFoundError("Feedback not found");
+    }
+
+    return NextResponse.json({ success: true, data: feedback }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);
+
+export const PUT = createPutRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid feedback ID");
     }
 
     const body = await req.json();
-
-    // Validate and parse updated feedback
     const validatedFeedback = FeedbackSchema.omit({ _id: true }).parse(body);
 
-    // Update feedback in the database
-    const result = await db
-      .collection("feedback")
-      .updateOne({ _id: new ObjectId(feedbackId) }, { $set: { ...validatedFeedback, updatedAt: new Date() } });
+    const client = await clientPromise;
+    const db = client.db();
+    const result = await db.collection("feedback").updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { ...validatedFeedback, updatedAt: new Date() } }
+    );
 
     if (result.matchedCount === 0) {
-      return NextResponse.json({ error: "Feedback not found" }, { status: 404 });
+      throw new NotFoundError("Feedback not found");
     }
 
-    return NextResponse.json({ success: true, message: "Feedback updated" }, { status: 200 });
-  } catch (error) {
-    console.error("Error updating feedback:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
+    logger.info("Feedback updated", "PUT /api/feedback/[id]", {
+      feedbackId: id,
+      userId: session?.user?.id,
+    });
 
-// DELETE: Delete Feedback
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const dbClient = await clientPromise;
-    const db = dbClient.db();
-    const feedbackId = params.id;
+    return NextResponse.json({ success: true, message: "Feedback updated successfully" }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);
 
-    // Validate feedback ID
-    if (!ObjectId.isValid(feedbackId)) {
-      return NextResponse.json({ error: "Invalid feedback ID" }, { status: 400 });
+export const DELETE = createDeleteRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid feedback ID");
     }
 
-    // Delete feedback from the database
-    const result = await db.collection("feedback").deleteOne({ _id: new ObjectId(feedbackId) });
+    const client = await clientPromise;
+    const db = client.db();
+    const result = await db.collection("feedback").deleteOne({ _id: new ObjectId(id) });
 
     if (result.deletedCount === 0) {
-      return NextResponse.json({ error: "Feedback not found" }, { status: 404 });
+      throw new NotFoundError("Feedback not found");
     }
 
+    logger.info("Feedback deleted", "DELETE /api/feedback/[id]", {
+      feedbackId: id,
+      userId: session?.user?.id,
+    });
+
     return NextResponse.json({ success: true, message: "Feedback deleted successfully" }, { status: 200 });
-  } catch (error) {
-    console.error("Error deleting feedback:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);

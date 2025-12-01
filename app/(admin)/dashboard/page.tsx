@@ -1,12 +1,13 @@
 "use client"
 
 import type React from "react"
-import { useState, useMemo } from "react"
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
+import { useState, useMemo, useEffect } from "react"
 import axios from "axios"
+// Import charts normally - they're already optimized by Next.js
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend, ResponsiveContainer, AreaChart, Area, Tooltip as RechartsTooltip } from "recharts"
 import { motion, AnimatePresence } from "framer-motion"
 import { useTheme } from "next-themes"
+import { useSession } from "next-auth/react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -24,7 +25,17 @@ const api = axios.create({
 })
 
 // API functions
-const fetchExpenses = () => api.get("/expense").then((res) => res.data.data)
+const fetchExpenses = () => 
+  api.get("/expense")
+    .then((res) => {
+      // Ensure we always return an array
+      const data = res.data?.data
+      return Array.isArray(data) ? data : []
+    })
+    .catch((error) => {
+      console.error("Error fetching expenses:", error)
+      return []
+    })
 const fetchWaitresses = () => api.get("/waitress").then((res) => res.data)
 const fetchOrderReport = () => api.get("/order/report").then((res) => res.data)
 const fetchStock = () => api.get("/stock").then((res) => res.data.data)
@@ -135,12 +146,15 @@ const StatCard = ({
 
   return (
     <motion.div 
-      whileHover={{ y: -5, boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1)" }}
-      transition={{ duration: 0.2 }}
+      whileHover={{ y: -8, scale: 1.02 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
     >
-      <Card className={`bg-gradient-to-br ${colorStyles[color]} hover:shadow-lg transition-all duration-300 h-full border dark:border-opacity-40 overflow-hidden group`}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative">
-          <div className="absolute top-0 right-0 h-24 w-24 bg-gradient-to-bl from-black/[0.01] to-transparent dark:from-white/[0.01] rounded-full -mr-12 -mt-12 opacity-70"></div>
+      <Card className={`bg-gradient-to-br from-[#932b9e] via-[#7a2a8a] to-[#662b9e] border-2 border-[#662b9e] hover:border-[#932b9e] hover:shadow-2xl transition-all duration-300 h-full overflow-hidden group relative`}>
+        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
+          <div className="absolute top-0 right-0 h-32 w-32 bg-gradient-to-bl from-white/10 to-transparent rounded-full -mr-16 -mt-16 opacity-50 group-hover:opacity-70 transition-opacity duration-300"></div>
       <CardTitle className="text-sm font-medium">{title}</CardTitle>
           <div className={`p-2 rounded-full ${iconStyles[color]}`}>
       {icon}
@@ -182,50 +196,156 @@ const LoadingSpinner = () => (
   </div>
 )
 
+// Non-Admin Dashboard Component
+function NonAdminDashboard() {
+  const { data: session } = useSession()
+  const userRole = session?.user?.role || "CUSTOMER"
+  
+  const roleTitles: Record<string, string> = {
+    KITCHEN: "Kitchen Dashboard",
+    FB: "Front of House Dashboard",
+    MARKETING: "Marketing Dashboard",
+    FINANCE: "Finance Dashboard",
+    STOCK_MANAGER: "Stock Management Dashboard",
+    CUSTOMER: "Customer Dashboard",
+  }
+
+  return (
+    <div className="container mx-auto p-4 min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-950 dark:to-gray-900">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-8"
+      >
+        <motion.h1
+          className="text-4xl font-bold text-center bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent dark:from-primary dark:to-blue-400"
+          initial={{ y: -20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.5 }}
+        >
+          {roleTitles[userRole] || "Dashboard"}
+        </motion.h1>
+
+        <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
+          <CardHeader>
+            <CardTitle className="text-white">Dashboard</CardTitle>
+            <CardDescription className="text-white/80">
+              Use the sidebar to navigate to your role-specific features.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <p className="text-muted-foreground">
+                This is your personalized dashboard. Access the features available for your role from the sidebar menu.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </div>
+  )
+}
+
 // Main Dashboard Component
 function Dashboard() {
+  const { data: session, status } = useSession()
   const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({ from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), to: new Date() })
   const { theme, setTheme } = useTheme()
 
-  const { data: expenses, isLoading: isLoadingExpenses } = useQuery<Expense[]>({ 
-    queryKey: ["expenses"], 
-    queryFn: fetchExpenses 
-  })
+  // Show loading state while checking session
+  if (status === "loading") {
+    return (
+      <div className="container mx-auto p-4 min-h-screen bg-transparent flex items-center justify-center">
+        <LoadingSpinner />
+      </div>
+    )
+  }
+
+  // If user is not admin, show non-admin dashboard
+  if (session?.user?.role !== "ADMIN") {
+    return <NonAdminDashboard />
+  }
+
+  // State for all data
+  const [expenses, setExpenses] = useState<Expense[]>([])
+  const [waitresses, setWaitresses] = useState<Waitress[]>([])
+  const [orderReport, setOrderReport] = useState<OrderReport | null>(null)
+  const [stock, setStock] = useState<StockItem[]>([])
+  const [feedback, setFeedback] = useState<FeedbackItem[]>([])
+  const [blogPosts, setBlogPosts] = useState<any[]>([])
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([])
+  const [stockPurchases, setStockPurchases] = useState<StockPurchase[]>([])
   
-  const { data: waitresses, isLoading: isLoadingWaitresses } = useQuery<Waitress[]>({
-    queryKey: ["waitresses"],
-    queryFn: fetchWaitresses,
-  })
-  
-  const { data: orderReport, isLoading: isLoadingOrderReport } = useQuery<OrderReport>({
-    queryKey: ["orderReport"],
-    queryFn: fetchOrderReport,
-  })
-  
-  const { data: stock, isLoading: isLoadingStock } = useQuery<StockItem[]>({ 
-    queryKey: ["stock"], 
-    queryFn: fetchStock 
-  })
-  
-  const { data: feedback, isLoading: isLoadingFeedback } = useQuery<FeedbackItem[]>({ 
-    queryKey: ["feedback"], 
-    queryFn: fetchFeedback 
-  })
-  
-  const { data: blogPosts, isLoading: isLoadingBlogPosts } = useQuery({
-    queryKey: ["blogPosts"],
-    queryFn: fetchBlogPosts,
-  })
-  
-  const { data: menuItems, isLoading: isLoadingMenuItems } = useQuery<MenuItem[]>({
-    queryKey: ["menuItems"],
-    queryFn: fetchMenuItems,
-  })
-  
-  const { data: stockPurchases, isLoading: isLoadingStockPurchases } = useQuery<StockPurchase[]>({
-    queryKey: ["stockPurchases"],
-    queryFn: fetchStockPurchases,
-  })
+  // Loading states
+  const [isLoadingExpenses, setIsLoadingExpenses] = useState(true)
+  const [isLoadingWaitresses, setIsLoadingWaitresses] = useState(true)
+  const [isLoadingOrderReport, setIsLoadingOrderReport] = useState(true)
+  const [isLoadingStock, setIsLoadingStock] = useState(true)
+  const [isLoadingFeedback, setIsLoadingFeedback] = useState(true)
+  const [isLoadingBlogPosts, setIsLoadingBlogPosts] = useState(true)
+  const [isLoadingMenuItems, setIsLoadingMenuItems] = useState(true)
+  const [isLoadingStockPurchases, setIsLoadingStockPurchases] = useState(true)
+
+  // Fetch all data on mount
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        // Fetch all data in parallel
+        const [expensesRes, waitressesRes, orderReportRes, stockRes, feedbackRes, blogPostsRes, menuItemsRes, stockPurchasesRes] = await Promise.allSettled([
+          fetchExpenses(),
+          fetchWaitresses(),
+          fetchOrderReport(),
+          fetchStock(),
+          fetchFeedback(),
+          fetchBlogPosts(),
+          fetchMenuItems(),
+          fetchStockPurchases(),
+        ])
+
+        if (expensesRes.status === "fulfilled") {
+          const expensesData = expensesRes.value
+          setExpenses(Array.isArray(expensesData) ? expensesData : [])
+        } else {
+          setExpenses([])
+        }
+        setIsLoadingExpenses(false)
+
+        if (waitressesRes.status === "fulfilled") setWaitresses(waitressesRes.value)
+        setIsLoadingWaitresses(false)
+
+        if (orderReportRes.status === "fulfilled") setOrderReport(orderReportRes.value)
+        setIsLoadingOrderReport(false)
+
+        if (stockRes.status === "fulfilled") setStock(stockRes.value)
+        setIsLoadingStock(false)
+
+        if (feedbackRes.status === "fulfilled") setFeedback(feedbackRes.value)
+        setIsLoadingFeedback(false)
+
+        if (blogPostsRes.status === "fulfilled") setBlogPosts(blogPostsRes.value)
+        setIsLoadingBlogPosts(false)
+
+        if (menuItemsRes.status === "fulfilled") setMenuItems(menuItemsRes.value)
+        setIsLoadingMenuItems(false)
+
+        if (stockPurchasesRes.status === "fulfilled") setStockPurchases(stockPurchasesRes.value)
+        setIsLoadingStockPurchases(false)
+      } catch (error) {
+        console.error("Error loading dashboard data:", error)
+        // Set all loading states to false on error
+        setIsLoadingExpenses(false)
+        setIsLoadingWaitresses(false)
+        setIsLoadingOrderReport(false)
+        setIsLoadingStock(false)
+        setIsLoadingFeedback(false)
+        setIsLoadingBlogPosts(false)
+        setIsLoadingMenuItems(false)
+        setIsLoadingStockPurchases(false)
+      }
+    }
+
+    loadData()
+  }, [])
 
   const isLoading =
     isLoadingExpenses ||
@@ -257,7 +377,7 @@ function Dashboard() {
   }, [orderReport])
 
   const todaysExpenses = useMemo(() => {
-    if (!expenses) return 0
+    if (!expenses || !Array.isArray(expenses)) return 0
     const today = new Date().toISOString().split("T")[0]
     return expenses.filter((expense) => expense.date === today).reduce((sum: number, expense) => sum + expense.amount, 0)
   }, [expenses])
@@ -298,7 +418,7 @@ function Dashboard() {
   }, [orderReport])
 
   const totalExpenses = useMemo(() => {
-    if (!expenses) return 0
+    if (!expenses || !Array.isArray(expenses)) return 0
     return expenses.reduce((sum: number, expense) => sum + expense.amount, 0)
   }, [expenses])
 
@@ -470,11 +590,11 @@ function Dashboard() {
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ duration: 0.4, delay: 0.3 }}
                 >
-                  <Card className="border dark:border-gray-800">
+                  <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                       <div>
-                        <CardTitle className="text-xl">Sales Overview</CardTitle>
-                        <CardDescription>Daily revenue over time</CardDescription>
+                        <CardTitle className="text-xl text-white">Sales Overview</CardTitle>
+                        <CardDescription className="text-white/80">Daily revenue over time</CardDescription>
                       </div>
                     <DateRangePicker
                       from={dateRange.from}
@@ -571,13 +691,13 @@ function Dashboard() {
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ duration: 0.4, delay: 0.4 }}
                 >
-                  <Card className="border dark:border-gray-800">
+                  <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                     <CardHeader>
-                      <CardTitle className="flex items-center">
+                      <CardTitle className="flex items-center text-white">
                         <Package className="h-5 w-5 mr-2 text-amber-500" />
                         Critical Stock Items
                       </CardTitle>
-                      <CardDescription>Items that need restocking soon</CardDescription>
+                      <CardDescription className="text-white/80">Items that need restocking soon</CardDescription>
                     </CardHeader>
                     <CardContent>
                       {criticalStock.length === 0 ? (
@@ -651,13 +771,13 @@ function Dashboard() {
 
               <TabsContent value="sales" className="space-y-6">
                 {/* Recent Expenses */}
-                <Card className="border dark:border-gray-800">
+                <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                   <CardHeader>
-                    <CardTitle className="flex items-center">
+                    <CardTitle className="flex items-center text-white">
                       <ArrowDownIcon className="h-5 w-5 mr-2 text-red-500" />
                       Recent Expenses
                     </CardTitle>
-                    <CardDescription>Latest financial outflows</CardDescription>
+                    <CardDescription className="text-white/80">Latest financial outflows</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {expenses && expenses.length > 0 ? (
@@ -702,13 +822,13 @@ function Dashboard() {
                 </Card>
 
                 {/* Menu Items */}
-                <Card className="border dark:border-gray-800">
+                <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                   <CardHeader>
-                    <CardTitle className="flex items-center">
+                    <CardTitle className="flex items-center text-white">
                       <ShoppingCart className="h-5 w-5 mr-2 text-primary" />
                       Popular Menu Items
                     </CardTitle>
-                    <CardDescription>Best selling products</CardDescription>
+                    <CardDescription className="text-white/80">Best selling products</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {menuItems && menuItems.length > 0 ? (
@@ -753,13 +873,13 @@ function Dashboard() {
 
               <TabsContent value="inventory" className="space-y-6">
                 {/* Inventory Status */}
-                <Card className="border dark:border-gray-800">
+                <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                   <CardHeader>
-                    <CardTitle className="flex items-center">
+                    <CardTitle className="flex items-center text-white">
                       <Package className="h-5 w-5 mr-2 text-blue-500" />
                       Inventory Status
                     </CardTitle>
-                    <CardDescription>Current stock levels compared to minimum requirements</CardDescription>
+                    <CardDescription className="text-white/80">Current stock levels compared to minimum requirements</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {stockData.length > 0 ? (
@@ -838,13 +958,13 @@ function Dashboard() {
 
               <TabsContent value="staff" className="space-y-6">
                 {/* Staff Schedule */}
-                <Card className="border dark:border-gray-800">
+                <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                   <CardHeader>
-                    <CardTitle className="flex items-center">
+                    <CardTitle className="flex items-center text-white">
                       <Users className="h-5 w-5 mr-2 text-violet-500" />
                       Staff Schedule
                     </CardTitle>
-                    <CardDescription>Current team member shifts</CardDescription>
+                    <CardDescription className="text-white/80">Current team member shifts</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {waitresses && waitresses.length > 0 ? (
@@ -900,14 +1020,5 @@ function Dashboard() {
   )
 }
 
-// Wrap the Dashboard component with QueryClientProvider
-const queryClient = new QueryClient()
-
-export default function DashboardWithQueryClient() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <Dashboard />
-    </QueryClientProvider>
-  )
-}
+export default Dashboard
 

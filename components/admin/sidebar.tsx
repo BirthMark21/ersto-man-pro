@@ -4,6 +4,8 @@ import * as React from "react"
 import { useSession } from "next-auth/react"
 import { useTheme } from "next-themes"
 import { ChevronDown, Moon, Sun, Menu, Home, Utensils, Coffee, Users, ClipboardList, BarChart2, Settings, LogOut } from 'lucide-react'
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -32,6 +34,7 @@ export function Sidebars() {
   const { data: session } = useSession()
   const [selectedBranch, setSelectedBranch] = React.useState(branches[0])
   const { setTheme, theme } = useTheme()
+  const pathname = usePathname()
 
   const menuItems = [
     { icon: Home, label: "Dashboard", href: "/dashboard" },
@@ -87,16 +90,19 @@ export function Sidebars() {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            {menuItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton asChild>
-                  <a href={item.href} className="flex items-center">
-                    <item.icon className="mr-2 h-4 w-4" />
-                    {item.label}
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
+            {menuItems.map((item) => {
+              const isActive = pathname === item.href
+              return (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild isActive={isActive}>
+                    <Link href={item.href} prefetch={true} className="flex items-center">
+                      <item.icon className="mr-2 h-4 w-4" />
+                      {item.label}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )
+            })}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter className="border-t p-4">

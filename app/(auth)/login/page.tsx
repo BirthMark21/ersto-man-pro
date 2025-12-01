@@ -32,20 +32,30 @@ export default function LoginPage() {
   const { theme } = useTheme();
 
   useEffect(() => {
-    const checkAuth = async () => {
-      const session = await getSession();
-      if (session) {
-        router.replace("/dashboard");
-      }
-    };
-
+    // Load saved email immediately (no async needed)
     const savedEmail = localStorage.getItem("rememberedEmail");
     if (savedEmail) {
       setFormData(prev => ({ ...prev, email: savedEmail }));
       setRememberMe(true);
     }
 
-    checkAuth();
+    // Check auth in background - don't block page render
+    // Use useSession hook instead of getSession for better performance
+    const checkAuth = async () => {
+      try {
+        const session = await getSession();
+        if (session) {
+          router.replace("/dashboard");
+        }
+      } catch (error) {
+        // Silently fail - user can still login
+        console.error("Session check failed:", error);
+      }
+    };
+    
+    // Delay session check to not block initial render
+    const timeoutId = setTimeout(checkAuth, 100);
+    return () => clearTimeout(timeoutId);
   }, [router]);
 
   const validateForm = () => {
@@ -135,8 +145,7 @@ export default function LoginPage() {
           },
         });
 
-        // Smooth transition
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Immediate redirect - no artificial delay
         router.replace("/dashboard");
       }
     } catch (error) {
@@ -173,15 +182,15 @@ export default function LoginPage() {
       initial="hidden"
       animate="visible"
       variants={formVariants}
-      className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-b from-background to-muted/20"
+      className="flex min-h-screen items-center justify-center p-4 bg-[#662b9e]"
     >
       <div className={cn("flex flex-col gap-6 w-full max-w-[900px]")}>
-        <Card className="overflow-hidden border-2 shadow-lg">
+        <Card className="overflow-hidden border-2 shadow-lg bg-[#932b9e] border-[#932b9e]">
           <CardContent className="grid p-0 md:grid-cols-2">
             <motion.form 
               variants={itemVariants} 
               onSubmit={handleSubmit} 
-              className="p-6 md:p-8 space-y-6"
+              className="p-6 md:p-8 space-y-6 bg-[#932b9e]"
             >
               <div className="flex flex-col gap-6">
                 <motion.div 
@@ -200,12 +209,12 @@ export default function LoginPage() {
                       className="w-30 h-15"
                     />
                   </motion.div>
-                  <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
-                  <p className="text-muted-foreground">Login to your account</p>
+                  <h1 className="text-2xl font-bold tracking-tight text-white">Welcome back</h1>
+                  <p className="text-white/80">Login to your account</p>
                 </motion.div>
 
                 <motion.div variants={itemVariants} className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email" className="text-white">Email</Label>
                   <div className="relative">
                     <Input
                       id="email"
@@ -215,7 +224,7 @@ export default function LoginPage() {
                       value={formData.email}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10",
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
                         errors.email ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required
@@ -245,7 +254,7 @@ export default function LoginPage() {
                 </motion.div>
 
                 <motion.div variants={itemVariants} className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password" className="text-white">Password</Label>
                   <div className="relative">
                     <Input
                       id="password"
@@ -254,7 +263,7 @@ export default function LoginPage() {
                       value={formData.password}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10",
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
                         errors.password ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required
@@ -262,7 +271,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/80 hover:text-white transition-colors"
                     >
                       {showPassword ? (
                         <EyeOff className="h-5 w-5" />
@@ -290,7 +299,7 @@ export default function LoginPage() {
                   />
                   <label
                     htmlFor="remember"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    className="text-sm font-medium leading-none text-white peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                   >
                     Remember me
                   </label>
@@ -331,11 +340,11 @@ export default function LoginPage() {
                   </motion.div>
                 )}
 
-                <motion.div variants={itemVariants} className="text-center text-sm">
+                <motion.div variants={itemVariants} className="text-center text-sm text-white">
                   Don&apos;t have an account?{" "}
                   <motion.a
                     href="/signup"
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-white underline underline-offset-4 hover:text-white/80"
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                   >
@@ -365,7 +374,7 @@ export default function LoginPage() {
 
         <motion.div
           variants={itemVariants}
-          className="text-center text-xs text-muted-foreground [&_a]:underline hover:[&_a]:text-primary"
+          className="text-center text-xs text-white/80 [&_a]:underline hover:[&_a]:text-white"
         >
           By clicking continue, you agree to our{" "}
           <motion.a

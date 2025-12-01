@@ -565,34 +565,34 @@ export default function ItemCategoryPage() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
-            <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg shadow-sm">
-              <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Description</h3>
-              <p className="text-base">{currentCategory.description || "No description provided."}</p>
+            <div className="bg-[#932b9e] border-2 border-[#662b9e] p-4 rounded-lg shadow-sm">
+              <h3 className="text-sm font-medium text-white mb-1">Description</h3>
+              <p className="text-base text-white/90">{currentCategory.description || "No description provided."}</p>
             </div>
             
-            <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg shadow-sm">
-              <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">ID</h3>
-              <p className="text-sm font-mono bg-white dark:bg-gray-800 p-2 rounded border border-gray-200 dark:border-gray-700 overflow-x-auto">{currentCategory._id}</p>
+            <div className="bg-[#932b9e] border-2 border-[#662b9e] p-4 rounded-lg shadow-sm">
+              <h3 className="text-sm font-medium text-white mb-1">ID</h3>
+              <p className="text-sm font-mono bg-[#662b9e] text-white p-2 rounded border border-[#932b9e] overflow-x-auto">{currentCategory._id}</p>
             </div>
           </div>
           
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg shadow-sm">
-                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Created At</h3>
-                <p className="text-sm">{formatDate(currentCategory.createdAt)}</p>
+              <div className="bg-[#932b9e] border-2 border-[#662b9e] p-4 rounded-lg shadow-sm">
+                <h3 className="text-sm font-medium text-white mb-1">Created At</h3>
+                <p className="text-sm text-white/90">{formatDate(currentCategory.createdAt)}</p>
               </div>
               
-              <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg shadow-sm">
-                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Updated At</h3>
-                <p className="text-sm">{formatDate(currentCategory.updatedAt)}</p>
+              <div className="bg-[#932b9e] border-2 border-[#662b9e] p-4 rounded-lg shadow-sm">
+                <h3 className="text-sm font-medium text-white mb-1">Updated At</h3>
+                <p className="text-sm text-white/90">{formatDate(currentCategory.updatedAt)}</p>
               </div>
             </div>
             
-            <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg shadow-sm">
-              <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Usage Statistics</h3>
+            <div className="bg-[#932b9e] border-2 border-[#662b9e] p-4 rounded-lg shadow-sm">
+              <h3 className="text-sm font-medium text-white mb-1">Usage Statistics</h3>
               <div className="flex items-center justify-center h-24">
-                <p className="text-gray-400 dark:text-gray-500 text-sm italic">Statistics not available</p>
+                <p className="text-white/60 text-sm italic">Statistics not available</p>
               </div>
             </div>
           </div>
@@ -618,10 +618,10 @@ export default function ItemCategoryPage() {
                 Delete
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="max-w-md">
+            <AlertDialogContent className="max-w-md bg-[#662b9e] border-2 border-[#932b9e]">
               <AlertDialogHeader>
-                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                <AlertDialogDescription>
+                <AlertDialogTitle className="text-white">Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription className="text-white/80">
                   This action cannot be undone. This will permanently delete the category.
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -745,15 +745,15 @@ export default function ItemCategoryPage() {
                       Delete
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent className="max-w-md">
+                  <AlertDialogContent className="max-w-md bg-[#662b9e] border-2 border-[#932b9e] text-white">
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
+                      <AlertDialogTitle className="text-white">Are you sure?</AlertDialogTitle>
+                      <AlertDialogDescription className="text-white/80">
                         This action cannot be undone. This will permanently delete the category.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel className="bg-[#932b9e] border-[#662b9e] text-white hover:bg-[#662b9e]">Cancel</AlertDialogCancel>
                       <AlertDialogAction 
                         onClick={() => handleDeleteCategory(category._id)}
                         className="bg-red-600 hover:bg-red-700"
@@ -912,15 +912,15 @@ export default function ItemCategoryPage() {
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
-                  <AlertDialogContent className="max-w-md">
+                  <AlertDialogContent className="max-w-md bg-[#662b9e] border-2 border-[#932b9e] text-white">
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
+                      <AlertDialogTitle className="text-white">Are you absolutely sure?</AlertDialogTitle>
+                      <AlertDialogDescription className="text-white/80">
                         This action cannot be undone. This will permanently delete the category.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel className="bg-[#932b9e] border-[#662b9e] text-white hover:bg-[#662b9e]">Cancel</AlertDialogCancel>
                       <AlertDialogAction 
                         onClick={() => handleDeleteCategory(category._id)}
                         className="bg-red-600 hover:bg-red-700"
@@ -1310,10 +1310,10 @@ export default function ItemCategoryPage() {
                       <span>Add Category</span>
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="sm:max-w-[700px] p-0 overflow-hidden max-h-[85vh] w-[95vw] sm:w-auto">
+                  <DialogContent className="sm:max-w-[700px] p-0 overflow-hidden max-h-[85vh] w-[95vw] sm:w-auto bg-[#662b9e] border-2 border-[#932b9e] text-white">
                     {/* Header */}
-                    <div className="bg-gradient-to-r from-primary/20 to-primary/5 dark:from-primary/10 dark:to-transparent p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                      <DialogTitle>Add New Category</DialogTitle>
+                    <div className="bg-[#932b9e] border-b border-[#662b9e] p-4 flex items-center justify-between">
+                      <DialogTitle className="text-white">Add New Category</DialogTitle>
                       <DialogClose className="rounded-full opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
                         <X className="h-4 w-4" />
                         <span className="sr-only">Close</span>
@@ -1368,27 +1368,27 @@ export default function ItemCategoryPage() {
                         {/* Basic Info */}
                         <div className="grid grid-cols-1 gap-5">
                           <div>
-                            <Label htmlFor="name" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            <Label htmlFor="name" className="text-sm font-medium text-white">
                               Category Name
                             </Label>
                             <Input
                               id="name"
                               value={newCategory.name}
                               onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-                              className="mt-1.5 bg-white dark:bg-gray-800"
+                              className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                               placeholder="Enter category name"
                             />
                           </div>
                           
                           <div>
-                            <Label htmlFor="description" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            <Label htmlFor="description" className="text-sm font-medium text-white">
                               Description
                             </Label>
                             <Textarea
                               id="description"
                               value={newCategory.description}
                               onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
-                              className="mt-1.5 bg-white dark:bg-gray-800 resize-none h-24"
+                              className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70 resize-none h-24"
                               placeholder="Enter category description"
                             />
                           </div>
@@ -1396,7 +1396,7 @@ export default function ItemCategoryPage() {
                         
                         {/* Category Type */}
                         <div>
-                          <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                          <Label className="text-sm font-medium text-white mb-2 block">
                             Category Type
                           </Label>
                           <div className="grid grid-cols-3 gap-3">
@@ -1480,7 +1480,7 @@ export default function ItemCategoryPage() {
                     </div>
                     
                     {/* Footer */}
-                    <DialogFooter className="p-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
+                    <DialogFooter className="p-4 border-t border-[#662b9e] bg-[#932b9e]">
                       <Button
                         variant="outline"
                         onClick={() => {
@@ -1583,13 +1583,13 @@ export default function ItemCategoryPage() {
               </Button>
             </div>
             <Dialog open={bulkActionOpen} onOpenChange={setBulkActionOpen}>
-              <DialogContent>
+              <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
                 <DialogHeader>
-                  <DialogTitle>Bulk Action</DialogTitle>
+                  <DialogTitle className="text-white">Bulk Action</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="bulk-active">Set all selected categories to</Label>
+                    <Label htmlFor="bulk-active" className="text-white">Set all selected categories to</Label>
                     <RadioGroup
                       value={selectedCategories.length > 0 ? (selectedCategories.every(id => categories.find(c => c._id === id)?.isActive) ? "ACTIVE" : "INACTIVE") : "ALL"}
                       onValueChange={(value) => {
@@ -1824,14 +1824,14 @@ export default function ItemCategoryPage() {
       
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden">
+        <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden bg-[#662b9e] border-2 border-[#932b9e] text-white">
           <div className="flex flex-col md:flex-row">
-            <div className="md:w-2/5 relative bg-gradient-to-br from-primary/10 to-transparent dark:from-primary/5">
+            <div className="md:w-2/5 relative bg-[#932b9e]">
               {currentCategory && (
                 <div className="absolute inset-0 p-6 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-primary">Edit Category</h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Update category details</p>
+                    <h3 className="text-lg font-semibold text-white">Edit Category</h3>
+                    <p className="text-sm text-white/80 mt-1">Update category details</p>
                   </div>
                   
                   {currentCategory.imageBase64 || currentCategory.imageUrl ? (
@@ -1873,27 +1873,27 @@ export default function ItemCategoryPage() {
               {currentCategory && (
                 <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-1 fancy-scrollbar">
                   <div>
-                    <Label htmlFor="edit-name" className="text-gray-700 dark:text-gray-300">Name</Label>
+                    <Label htmlFor="edit-name" className="text-white">Name</Label>
                     <Input
                       id="edit-name"
                       value={currentCategory.name}
                       onChange={(e) => setCurrentCategory({ ...currentCategory, name: e.target.value })}
-                      className="mt-1.5"
+                      className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                     />
                   </div>
                   
                   <div>
-                    <Label htmlFor="edit-description" className="text-gray-700 dark:text-gray-300">Description</Label>
+                    <Label htmlFor="edit-description" className="text-white">Description</Label>
                     <Textarea
                       id="edit-description"
                       value={currentCategory.description}
                       onChange={(e) => setCurrentCategory({ ...currentCategory, description: e.target.value })}
-                      className="min-h-24 mt-1.5"
+                      className="min-h-24 mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                     />
                   </div>
                   
                   <div>
-                    <Label className="text-gray-700 dark:text-gray-300">Type</Label>
+                    <Label className="text-white">Type</Label>
                     <RadioGroup
                       value={currentCategory.type}
                       onValueChange={(value) =>
@@ -1933,12 +1933,12 @@ export default function ItemCategoryPage() {
                   <div>
                     <Label htmlFor="edit-image" className="text-gray-700 dark:text-gray-300">Image</Label>
                     <div className="mt-2">
-                      <Input 
+                        <Input 
                         id="edit-image" 
                         type="file" 
                         accept="image/*" 
                         onChange={(e) => handleImageUpload(e, true)} 
-                        className="bg-white dark:bg-gray-800"
+                        className="bg-[#662b9e] border-[#932b9e] text-white"
                       />
                     </div>
                   </div>
@@ -1989,9 +1989,9 @@ export default function ItemCategoryPage() {
       
       {/* View Details Dialog */}
       <Dialog open={isDetailDialogOpen} onOpenChange={setIsDetailDialogOpen}>
-        <DialogContent className="sm:max-w-[550px]">
+        <DialogContent className="sm:max-w-[550px] bg-[#662b9e] border-2 border-[#932b9e] text-white">
           <DialogHeader>
-            <DialogTitle>Category Details</DialogTitle>
+            <DialogTitle className="text-white">Category Details</DialogTitle>
           </DialogHeader>
           {renderDetailView()}
         </DialogContent>

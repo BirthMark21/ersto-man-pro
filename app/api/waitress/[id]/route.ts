@@ -1,76 +1,91 @@
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-
+import { createGetRoute, createPutRoute, createDeleteRoute } from "@/lib/api-wrapper";
+import { validateObjectId } from "@/lib/validation";
+import { ValidationError, NotFoundError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 const COLLECTION_NAME = "waitresses";
 
-export async function GET(req: NextRequest) {
-    try {
-        // Extract id from the request URL
-        const id = req.nextUrl.pathname.split("/").pop();
+export const GET = createGetRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
 
-        if (!id || !ObjectId.isValid(id)) {
-            return NextResponse.json({ message: "Invalid ID format" }, { status: 400 });
-        }
-
-        const client = await clientPromise;
-        const db = client.db();
-        const waitress = await db.collection(COLLECTION_NAME).findOne({ _id: new ObjectId(id) });
-
-        if (!waitress) {
-            return NextResponse.json({ message: "Waitress not found" }, { status: 404 });
-        }
-
-        return NextResponse.json(waitress, { status: 200 });
-    } catch (error) {
-        return NextResponse.json({ message: "Error fetching waitress", error }, { status: 500 });
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid waitress ID");
     }
-}
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-    try {
-        const { id } = params;
-        if (!ObjectId.isValid(id)) {
-            return NextResponse.json({ message: "Invalid ID format" }, { status: 400 });
-        }
 
-        const body = await req.json();
-        body.updatedAt = new Date();
+    const client = await clientPromise;
+    const db = client.db();
+    const waitress = await db.collection(COLLECTION_NAME).findOne({ _id: new ObjectId(id) });
 
-        const client = await clientPromise;
-        const db = client.db();
-        const result = await db.collection(COLLECTION_NAME).updateOne(
-            { _id: new ObjectId(id) },
-            { $set: body }
-        );
-
-        if (!result.modifiedCount) {
-            return NextResponse.json({ message: "Waitress not found or no changes applied" }, { status: 404 });
-        }
-
-        return NextResponse.json({ message: "Waitress updated successfully" }, { status: 200 });
-    } catch (error) {
-        return NextResponse.json({ message: "Error updating waitress", error }, { status: 500 });
+    if (!waitress) {
+      throw new NotFoundError("Waitress not found");
     }
-}
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
-    try {
-        const { id } = params;
-        if (!ObjectId.isValid(id)) {
-            return NextResponse.json({ message: "Invalid ID format" }, { status: 400 });
-        }
+    return NextResponse.json(waitress, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "FB", "KITCHEN", "POS"] } // Allow KITCHEN and POS to read waitresses
+);
 
-        const client = await clientPromise;
-        const db = client.db();
-        const result = await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(id) });
+export const PUT = createPutRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
 
-        if (!result.deletedCount) {
-            return NextResponse.json({ message: "Waitress not found" }, { status: 404 });
-        }
-
-        return NextResponse.json({ message: "Waitress deleted successfully" }, { status: 200 });
-    } catch (error) {
-        return NextResponse.json({ message: "Error deleting waitress", error }, { status: 500 });
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid waitress ID");
     }
-}
+
+    const body = await req.json();
+    const updateData = {
+      ...body,
+      updatedAt: new Date(),
+    };
+
+    const client = await clientPromise;
+    const db = client.db();
+    const result = await db.collection(COLLECTION_NAME).updateOne(
+      { _id: new ObjectId(id) },
+      { $set: updateData }
+    );
+
+    if (result.matchedCount === 0) {
+      throw new NotFoundError("Waitress not found");
+    }
+
+    logger.info("Waitress updated", "PUT /api/waitress/[id]", {
+      waitressId: id,
+      userId: session?.user?.id,
+    });
+
+    return NextResponse.json({ message: "Waitress updated successfully" }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "FB"] }
+);
+
+export const DELETE = createDeleteRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid waitress ID");
+    }
+
+    const client = await clientPromise;
+    const db = client.db();
+    const result = await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(id) });
+
+    if (result.deletedCount === 0) {
+      throw new NotFoundError("Waitress not found");
+    }
+
+    logger.info("Waitress deleted", "DELETE /api/waitress/[id]", {
+      waitressId: id,
+      userId: session?.user?.id,
+    });
+
+    return NextResponse.json({ message: "Waitress deleted successfully" }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "FB"] }
+);

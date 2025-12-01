@@ -29,6 +29,11 @@ import {
   Hand,
   ListOrderedIcon,
   UserSquare2Icon,
+  Utensils,
+  Table,
+  Calendar,
+  QrCode,
+  Monitor,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -53,6 +58,7 @@ const roleBasedNavigation = {
         icon: ShoppingCart,
         items: [
           { title: "In-Restaurant", url: "/orders" },
+          { title: "Kitchen Display", url: "/kitchen" },
         ],
       },
     ],
@@ -69,6 +75,15 @@ const roleBasedNavigation = {
         items: [
           { title: "Items", url: "/items" },
           { title: "Item Categories", url: "/items/catagory" },
+        ],
+      },
+      {
+        title: "Restaurant Operations",
+        url: "#",
+        icon: Table,
+        items: [
+          { title: "Tables", url: "/tables" },
+          { title: "Reservations", url: "/reservations" },
         ],
       },
     ],
@@ -135,6 +150,24 @@ const roleBasedNavigation = {
       { name: "Training", url: "/training", icon: BookCheckIcon },
     ],
   },
+  CUSTOMER: {
+    navMain: [
+      {
+        title: "Dining",
+        url: "#",
+        icon: Table,
+        items: [
+          { title: "Reservations", url: "/my-reservations", icon: Calendar },
+          { title: "QR Order", url: "/order/qr", icon: QrCode },
+        ],
+      },
+    ],
+    projects: [
+      { name: "Menu", url: "/menu", icon: Utensils },
+      { name: "Blog", url: "/blog", icon: BookOpen },
+      { name: "Training", url: "/training", icon: BookCheckIcon },
+    ],
+  },
   POS: {
     navMain: [
       {
@@ -143,6 +176,15 @@ const roleBasedNavigation = {
         icon: ShoppingCart,
         items: [
           { title: "In-Restaurant", url: "/orders" },
+        ],
+      },
+      {
+        title: "Restaurant Operations",
+        url: "#",
+        icon: Table,
+        items: [
+          { title: "Tables", url: "/tables" },
+          { title: "Reservations", url: "/reservations" },
         ],
       },
     ],
@@ -176,7 +218,17 @@ const roleBasedNavigation = {
         url: "#",
         icon: ShoppingCart,
         items: [
-          { title: "In-Restaurant", url: "orders" },
+          { title: "In-Restaurant", url: "/orders" },
+        ],
+      },
+      {
+        title: "Restaurant Operations",
+        url: "#",
+        icon: Table,
+        items: [
+          { title: "Tables", url: "/tables" },
+          { title: "Reservations", url: "/reservations" },
+          { title: "Kitchen Display", url: "/kitchen" },
         ],
       },
       {
@@ -214,7 +266,7 @@ const data = {
   user: {
     name: "Manyazewal Gibi",
     email: "Manyazewl Eshetu Gibi",
-    avatar: "/avatars/restaurant.jpg",
+    avatar: "/man_logo.png", // Using existing logo image
   },
   teams: [
     {
@@ -226,9 +278,31 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { data: session } = useSession();
-  const userRole = session?.user?.role || 'ADMIN'; // Default to ADMIN if no role
+  const { data: session, status } = useSession();
   
+  // Wait for session to load before rendering
+  if (status === "loading" || !session?.user?.role) {
+    return (
+      <Sidebar collapsible="icon" {...props}>
+        <SidebarHeader>
+          <TeamSwitcher />
+        </SidebarHeader>
+        <SidebarContent>
+          <div className="flex items-center justify-center p-4">
+            <div className="relative h-8 w-8">
+              <div className="absolute inset-0 rounded-full border-t-2 border-primary animate-spin"></div>
+            </div>
+          </div>
+        </SidebarContent>
+        <SidebarFooter>
+          <NavUser user={{...data.user, role: "LOADING"}} />
+        </SidebarFooter>
+        <SidebarRail />
+      </Sidebar>
+    );
+  }
+
+  const userRole = session.user.role;
   const navigation = roleBasedNavigation[userRole as keyof typeof roleBasedNavigation] || roleBasedNavigation.ADMIN;
 
   return (

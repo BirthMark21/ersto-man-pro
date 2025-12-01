@@ -3,25 +3,46 @@ import clientPromise from "@/lib/mongodb";
 import { validateItemCategoryData } from "@/models/Item";
 import { uploadImage } from "@/utils/uploadImages";
 import { ObjectId } from "mongodb";
+import { createGetRoute, createPutRoute, createDeleteRoute } from "@/lib/api-wrapper";
+import { validateObjectId } from "@/lib/validation";
+import { ValidationError, NotFoundError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
+export const GET = createGetRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid category ID");
+    }
 
-const createResponse = (status: number, success: boolean, message: string, data: any = null) => {
-    return NextResponse.json({ success, message, data }, { status });
-  };
+    const client = await clientPromise;
+    const db = client.db();
+    const category = await db.collection("itemCategories").findOne({ _id: new ObjectId(id) });
 
-  
-// ✅ Update an existing Item Category
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const { id } = params;
-    if (!ObjectId.isValid(id)) return createResponse(400, false, "Invalid category ID");
+    if (!category) {
+      throw new NotFoundError("Category not found");
+    }
+
+    return NextResponse.json({ success: true, data: category }, { status: 200 });
+  },
+  { requireAuth: false } // Public route
+);
+
+export const PUT = createPutRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid category ID");
+    }
 
     const body = await req.json();
 
-    // ✅ Process image upload if `imageBase64` is provided
-    if (body.imageBase64) {
+    // Process image upload if provided
+    if (body.imageBase64 && typeof body.imageBase64 === 'string') {
       body.imageUrl = await uploadImage(body.imageBase64);
-      delete body.imageBase64; // Remove base64 data after upload
+      delete body.imageBase64;
     }
 
     const parsed = validateItemCategoryData({
@@ -36,51 +57,42 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       { $set: parsed }
     );
 
-    if (result.matchedCount === 0) return createResponse(404, false, "Category not found");
+    if (result.matchedCount === 0) {
+      throw new NotFoundError("Category not found");
+    }
 
-    return createResponse(200, true, "Category updated successfully");
-  } catch (error) {
-    console.error("PUT /item-category/[id] Error:", error);
-    return createResponse(400, false, "Invalid request data");
-  }
-}
+    logger.info("Item category updated", "PUT /api/item-category/[id]", {
+      categoryId: id,
+      userId: session?.user?.id,
+    });
 
+    return NextResponse.json({ success: true, message: "Category updated successfully" }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "FB"] }
+);
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const { id } = params;
-    if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid category ID" }, { status: 400 });
-
-    const client = await clientPromise;
-    const db = client.db();
-    const category = await db.collection("itemCategories").findOne({ _id: new ObjectId(id) });
-
-    if (!category) return NextResponse.json({ error: "Category not found" }, { status: 404 });
-
-    return NextResponse.json({ success: true, category }, { status: 200 });
-  } catch (error) {
-    console.error("GET /item-category/[id] Error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
-
-
-
-// ✅ DELETE Category
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const { id } = params;
-    if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid category ID" }, { status: 400 });
+export const DELETE = createDeleteRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid category ID");
+    }
 
     const client = await clientPromise;
     const db = client.db();
     const result = await db.collection("itemCategories").deleteOne({ _id: new ObjectId(id) });
 
-    if (result.deletedCount === 0) return NextResponse.json({ error: "Category not found" }, { status: 404 });
+    if (result.deletedCount === 0) {
+      throw new NotFoundError("Category not found");
+    }
+
+    logger.info("Item category deleted", "DELETE /api/item-category/[id]", {
+      categoryId: id,
+      userId: session?.user?.id,
+    });
 
     return NextResponse.json({ success: true, message: "Category deleted successfully" }, { status: 200 });
-  } catch (error) {
-    console.error("DELETE /item-category/[id] Error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "FB"] }
+);

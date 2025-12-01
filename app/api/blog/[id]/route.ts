@@ -3,39 +3,50 @@ import clientPromise from "@/lib/mongodb";
 import { BlogSchema } from "@/models/Blogs";
 import { uploadImage } from "@/utils/uploadImages";
 import { ObjectId } from "mongodb";
+import { createGetRoute, createPutRoute, createDeleteRoute } from "@/lib/api-wrapper";
+import { validateObjectId } from "@/lib/validation";
+import { ValidationError, NotFoundError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-// Get a single blog
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
+export const GET = createGetRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid blog ID");
+    }
+
     const client = await clientPromise;
     const db = client.db();
-    const blog = await db.collection("blogs").findOne({ _id: new ObjectId(params.id) });
+    const blog = await db.collection("blogs").findOne({ _id: new ObjectId(id) });
 
     if (!blog) {
-      return NextResponse.json({ success: false, message: "Blog not found" }, { status: 404 });
+      throw new NotFoundError("Blog not found");
     }
 
     return NextResponse.json({ success: true, data: blog }, { status: 200 });
-  } catch (error) {
-    return NextResponse.json({ success: false, message: "Failed to fetch blog", error }, { status: 500 });
-  }
-}
+  },
+  { requireAuth: false } // Public route
+);
 
-// Update a blog (with optional image upload)
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
+export const PUT = createPutRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid blog ID");
+    }
+
     const body = await req.json();
     let { title, content, category, tags, imageBase64, publishedAt, isActive } = body;
 
-    // Validate partial input
     const parsed = BlogSchema.partial().omit({ Image: true }).safeParse({ title, content, category, tags, publishedAt, isActive });
     if (!parsed.success) {
-      return NextResponse.json({ success: false, errors: parsed.error.format() }, { status: 400 });
+      throw new ValidationError("Invalid blog data", parsed.error.errors);
     }
 
-    // Upload new image if provided
     let imageUrl: string | undefined;
-    if (imageBase64) {
+    if (imageBase64 && typeof imageBase64 === 'string') {
       imageUrl = await uploadImage(imageBase64);
     }
 
@@ -48,35 +59,46 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     };
 
     const result = await db.collection("blogs").updateOne(
-      { _id: new ObjectId(params.id) },
+      { _id: new ObjectId(id) },
       { $set: updateFields }
     );
 
     if (result.matchedCount === 0) {
-      return NextResponse.json({ success: false, message: "Blog not found" }, { status: 404 });
+      throw new NotFoundError("Blog not found");
     }
+
+    logger.info("Blog updated", "PUT /api/blog/[id]", {
+      blogId: id,
+      userId: session?.user?.id,
+    });
 
     return NextResponse.json({ success: true, message: "Blog updated successfully" }, { status: 200 });
-  } catch (error) {
-    console.error("Error updating blog:", error);
-    return NextResponse.json({ success: false, message: "Failed to update blog", error }, { status: 500 });
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);
 
-// Delete a blog
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const client = await clientPromise;
-    const db = client.db();
-    const result = await db.collection("blogs").deleteOne({ _id: new ObjectId(params.id) });
+export const DELETE = createDeleteRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
 
-    if (result.deletedCount === 0) {
-      return NextResponse.json({ success: false, message: "Blog not found" }, { status: 404 });
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid blog ID");
     }
 
+    const client = await clientPromise;
+    const db = client.db();
+    const result = await db.collection("blogs").deleteOne({ _id: new ObjectId(id) });
+
+    if (result.deletedCount === 0) {
+      throw new NotFoundError("Blog not found");
+    }
+
+    logger.info("Blog deleted", "DELETE /api/blog/[id]", {
+      blogId: id,
+      userId: session?.user?.id,
+    });
+
     return NextResponse.json({ success: true, message: "Blog deleted successfully" }, { status: 200 });
-  } catch (error) {
-    console.error("Error deleting blog:", error);
-    return NextResponse.json({ success: false, message: "Failed to delete blog", error }, { status: 500 });
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);

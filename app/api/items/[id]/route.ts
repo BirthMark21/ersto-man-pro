@@ -3,77 +3,60 @@ import clientPromise from "@/lib/mongodb";
 import { validateItemData } from "@/models/Item";
 import { uploadImage } from "@/utils/uploadImages";
 import { ObjectId } from "mongodb";
+import { createGetRoute, createPutRoute, createDeleteRoute } from "@/lib/api-wrapper";
+import { validateObjectId } from "@/lib/validation";
+import { ValidationError, NotFoundError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-/**
- * Get, Update, or Delete an Item by ID.
- */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id } = await params
+export const GET = createGetRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
     
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { success: false, message: "Invalid Item ID" },
-        { status: 400 }
-      )
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid Item ID");
     }
 
     const dbClient = await clientPromise;
     const db = dbClient.db();
-        const item = await db.collection('items').findOne({ _id: new ObjectId(id) })
+    const item = await db.collection('items').findOne({ _id: new ObjectId(id) });
 
     if (!item) {
-      return NextResponse.json(
-        { success: false, message: "Item not found" },
-        { status: 404 }
-      )
+      throw new NotFoundError("Item not found");
     }
 
-    return NextResponse.json({ success: true, data: item })
-  } catch (error) {
-    console.error('Error fetching item:', error)
-    return NextResponse.json(
-      { success: false, message: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ success: true, data: item }, { status: 200 });
   }
-}
+);
 
-
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const { id } = params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ success: false, message: "Invalid Item ID" }, { status: 400 });
+export const PUT = createPutRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid Item ID");
     }
 
     const body = await req.json();
     const dbClient = await clientPromise;
     const db = dbClient.db();
 
-    // Handle image upload if `imageBase64` is provided
     let imageUrl = body.imageUrl;
-    if (body.imageBase64) {
+    if (body.imageBase64 && typeof body.imageBase64 === 'string') {
       imageUrl = await uploadImage(body.imageBase64);
     }
 
-    // Validate item data
     const validatedData = validateItemData({
       ...body,
-      imageUrl, // Use the uploaded image URL
+      imageUrl,
     });
 
-    // Ensure valid category and stock IDs
-    if (!ObjectId.isValid(validatedData.categoryId)) {
-      return NextResponse.json({ success: false, message: "Invalid category ID" }, { status: 400 });
+    if (!validateObjectId(validatedData.categoryId)) {
+      throw new ValidationError("Invalid category ID");
     }
 
     validatedData.requiredStock.forEach((stock) => {
-      if (!ObjectId.isValid(stock.stockId)) {
-        throw new Error(`Invalid stock ID: ${stock.stockId}`);
+      if (!validateObjectId(stock.stockId)) {
+        throw new ValidationError(`Invalid stock ID: ${stock.stockId}`);
       }
     });
 
@@ -93,21 +76,25 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     );
 
     if (updateResult.modifiedCount === 0) {
-      return NextResponse.json({ success: false, message: "Item not updated" }, { status: 404 });
+      throw new NotFoundError("Item not found or not updated");
     }
 
-    return NextResponse.json({ success: true, message: "Item updated successfully" }, { status: 200 });
-  } catch (error: any) {
-    console.error("Error updating item:", error);
-    return NextResponse.json({ success: false, message: "Internal Server Error" }, { status: 500 });
-  }
-}
+    logger.info("Item updated", "PUT /api/items/[id]", {
+      itemId: id,
+      userId: session?.user?.id,
+    });
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const { id } = params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ success: false, message: "Invalid Item ID" }, { status: 400 });
+    return NextResponse.json({ success: true, message: "Item updated successfully" }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "FB"] }
+);
+
+export const DELETE = createDeleteRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+    
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid Item ID");
     }
 
     const dbClient = await clientPromise;
@@ -116,12 +103,15 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     const deleteResult = await db.collection("items").deleteOne({ _id: new ObjectId(id) });
 
     if (deleteResult.deletedCount === 0) {
-      return NextResponse.json({ success: false, message: "Item not found" }, { status: 404 });
+      throw new NotFoundError("Item not found");
     }
 
+    logger.info("Item deleted", "DELETE /api/items/[id]", {
+      itemId: id,
+      userId: session?.user?.id,
+    });
+
     return NextResponse.json({ success: true, message: "Item deleted successfully" }, { status: 200 });
-  } catch (error: any) {
-    console.error("Error deleting item:", error);
-    return NextResponse.json({ success: false, message: "Internal Server Error" }, { status: 500 });
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "FB"] }
+);

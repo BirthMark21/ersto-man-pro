@@ -1,169 +1,267 @@
 import { NextRequest, NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { TableOrderSchema } from "@/models/Orders"; // Ensure correct schema import
+import { TableOrderSchema } from "@/models/Orders";
+import { withTransaction } from "@/lib/db-transactions";
+import { ValidationError, NotFoundError, withErrorHandler } from "@/lib/api-error-handler";
+import { validateAndSanitize, validateObjectId, sanitizeNumber } from "@/lib/validation";
+import { logger } from "@/lib/logger";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../auth/[...nextauth]/auth";
+import clientPromise from "@/lib/mongodb";
 
-export async function POST(req: NextRequest) {
-  try {
-    const dbClient = await clientPromise;
-    const db = dbClient.db();
-    const body = await req.json();
+// Tax rate constant (should be configurable via environment variable)
+const TAX_RATE = parseFloat(process.env.TAX_RATE || "0.15");
 
-    // Validate that items are present in the request body
-    if (!body.items || !Array.isArray(body.items) || body.items.length === 0) {
-      return NextResponse.json(
-        { error: "At least one item is required" },
-        { status: 400 }
-      );
+export const POST = withErrorHandler(async (req: NextRequest) => {
+  // Check authentication
+  const authSession = await getServerSession(authOptions);
+  if (!authSession) {
+    throw new ValidationError("Authentication required");
+  }
+
+  const body = await req.json();
+
+  // Validate and sanitize input
+  if (!body.items || !Array.isArray(body.items) || body.items.length === 0) {
+    throw new ValidationError("At least one item is required");
+  }
+
+  // Validate and sanitize each item
+  const sanitizedItems = body.items.map((item: any) => {
+    if (!validateObjectId(item.itemId)) {
+      throw new ValidationError(`Invalid item ID format: ${item.itemId}`);
     }
 
+    const quantity = sanitizeNumber(item.quantity);
+    if (quantity === null || quantity <= 0) {
+      throw new ValidationError(`Invalid quantity for item: ${item.itemId}`);
+    }
+
+    return {
+      itemId: item.itemId,
+      quantity,
+    };
+  });
+
+  // Sanitize discount
+  const discount = sanitizeNumber(body.discount) || 0;
+  if (discount < 0) {
+    throw new ValidationError("Discount cannot be negative");
+  }
+
+  // Execute order creation within a transaction
+  const result = await withTransaction(async (session, db) => {
     let totalAmount = 0;
-    let taxAmount = 0;
-    let finalAmount = 0;
+    const itemDetails: Array<{
+      itemId: string;
+      quantity: number;
+      unitPrice: number;
+      subtotal: number;
+      requiredStock: Array<{ stockId: string; quantity: number }>;
+    }> = [];
 
-    // Fetch unitPrice for each item and calculate subtotal
-    for (const item of body.items) {
-      if (!ObjectId.isValid(item.itemId)) {
-        return NextResponse.json(
-          { error: "Invalid item ID format" },
-          { status: 400 }
-        );
-      }
-
-      // Fetch the item details from the database
+    // Fetch and validate all items first
+    for (const item of sanitizedItems) {
       const itemData = await db
         .collection("items")
-        .findOne({ _id: new ObjectId(item.itemId) });
+        .findOne({ _id: new ObjectId(item.itemId) }, { session });
 
       if (!itemData) {
-        return NextResponse.json(
-          { error: `Item not found: ${item.itemId}` },
-          { status: 404 }
-        );
+        throw new NotFoundError(`Item not found: ${item.itemId}`);
       }
 
-      // Calculate subtotal for the item
-      const unitPrice = itemData.price;
+      const unitPrice = sanitizeNumber(itemData.price);
+      if (unitPrice === null || unitPrice < 0) {
+        throw new ValidationError(`Invalid price for item: ${itemData.name}`);
+      }
+
       const subtotal = item.quantity * unitPrice;
       totalAmount += subtotal;
 
-      // Add subtotal and unitPrice to the item object
-      item.subtotal = subtotal;
-      item.unitPrice = unitPrice;
+      itemDetails.push({
+        itemId: item.itemId,
+        quantity: item.quantity,
+        unitPrice,
+        subtotal,
+        requiredStock: itemData.requiredStock || [],
+      });
     }
 
     // Calculate tax and final amount
-    taxAmount = totalAmount * 0.15; // Apply 15% tax
-    finalAmount = totalAmount + taxAmount - (body.discount || 0);
+    const taxAmount = totalAmount * TAX_RATE;
+    const finalAmount = totalAmount + taxAmount - discount;
 
-    // Validate the order after calculating values
-    const validatedOrder = TableOrderSchema.parse({
-      ...body,
-      totalAmount,
-      tax: taxAmount,
-      finalAmount,
-      _id: undefined, // Ensure _id is not part of the body
-    });
+    // Validate stock availability and prepare stock updates
+    const stockUpdates: Array<{
+      stockId: ObjectId;
+      requiredQuantity: number;
+      currentStock: number;
+      itemName: string;
+    }> = [];
 
-    // Deduct required stock
-    for (const item of validatedOrder.items) {
-      const itemData = await db
-        .collection("items")
-        .findOne({ _id: new ObjectId(item.itemId) });
+    for (const itemDetail of itemDetails) {
+      for (const requiredStock of itemDetail.requiredStock) {
+        if (!validateObjectId(requiredStock.stockId)) {
+          throw new ValidationError(`Invalid stock ID: ${requiredStock.stockId}`);
+        }
 
-      if (!itemData) {
-        return NextResponse.json(
-          { error: `Item not found: ${item.itemId}` },
-          { status: 404 }
-        );
-      }
-
-      for (const requiredStock of itemData.requiredStock) {
         const stock = await db
           .collection("stocks")
-          .findOne({ _id: new ObjectId(requiredStock.stockId) });
+          .findOne({ _id: new ObjectId(requiredStock.stockId) }, { session });
 
         if (!stock) {
-          return NextResponse.json(
-            { error: `Stock not found for item: ${itemData.name}` },
-            { status: 404 }
+          throw new NotFoundError(`Stock not found for item: ${itemDetail.itemId}`);
+        }
+
+        const requiredQuantity = requiredStock.quantity * itemDetail.quantity;
+        const currentStock = sanitizeNumber(stock.currentStock) || 0;
+
+        if (currentStock < requiredQuantity) {
+          throw new ValidationError(
+            `Insufficient stock. Available: ${currentStock}, Required: ${requiredQuantity}`
           );
         }
 
-        const requiredQuantity = requiredStock.quantity * item.quantity;
-
-        if (stock.currentStock < requiredQuantity) {
-          return NextResponse.json(
-            {
-              error: `Insufficient stock for ${itemData.name}. Available: ${stock.currentStock}, Required: ${requiredQuantity}`,
-            },
-            { status: 400 }
-          );
-        }
-
-        // Deduct stock
-        await db.collection("stocks").updateOne(
-          { _id: new ObjectId(requiredStock.stockId) },
-          { $inc: { currentStock: -requiredQuantity } }
-        );
+        stockUpdates.push({
+          stockId: new ObjectId(requiredStock.stockId),
+          requiredQuantity,
+          currentStock,
+          itemName: itemDetail.itemId,
+        });
       }
     }
 
-    // Insert order into the database
+    // Deduct stock (within transaction)
+    for (const stockUpdate of stockUpdates) {
+      const updateResult = await db.collection("stocks").updateOne(
+        { _id: stockUpdate.stockId },
+        { $inc: { currentStock: -stockUpdate.requiredQuantity } },
+        { session }
+      );
+
+      if (updateResult.modifiedCount === 0) {
+        throw new ValidationError(`Failed to update stock: ${stockUpdate.stockId}`);
+      }
+    }
+
+    // Generate order number if not provided
+    const orderNumber = body.orderNumber || `ORDER-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+    
+    // Get customer ID from auth session
+    const customerId = authSession.user?.id || "walk-in";
+    
+    // Get waiter ID (default to "system" for customer orders)
+    const waiterId = body.waiterId || "system";
+    
+    // Validate order data with Zod
+    const orderData = {
+      ...body,
+      orderNumber,
+      customerId,
+      waiterId,
+      numberOfGuests: body.numberOfGuests || 1,
+      items: itemDetails.map((item) => ({
+        itemId: item.itemId,
+        quantity: item.quantity,
+        subtotal: item.subtotal,
+        unitPrice: item.unitPrice,
+      })),
+      totalAmount,
+      tax: taxAmount,
+      finalAmount,
+      discount,
+      tableNumber: body.tableNumber,
+      status: body.status || "AWAITING_APPROVAL",
+      paymentMethod: body.paymentMethod || "MOBILE_PAYMENT",
+    };
+
+    const validationResult = validateAndSanitize(TableOrderSchema, orderData);
+    if (!validationResult.success) {
+      throw new ValidationError("Order validation failed", validationResult.errors);
+    }
+
+    // Insert order (within transaction)
+    // Remove _id if present (MongoDB will generate it)
+    const { _id, ...orderDataWithoutId } = validationResult.data as any;
     const newOrder = {
-      ...validatedOrder,
+      ...orderDataWithoutId,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
 
-    const result = await db.collection("orders").insertOne(newOrder);
+    const insertResult = await db.collection("orders").insertOne(newOrder, { session });
 
-    return NextResponse.json(
-      {
-        success: true,
-        orderId: result.insertedId,
-        finalAmount,
-        tax: taxAmount,
+    const createdOrder = {
+      ...newOrder,
+      _id: insertResult.insertedId,
+    };
+
+    logger.info("Order created successfully", "POST /api/order", {
+      orderId: insertResult.insertedId,
+      totalAmount,
+      taxAmount,
+      finalAmount,
+    });
+
+
+    return {
+      success: true,
+      orderId: insertResult.insertedId,
+      orderNumber: orderNumber,
+      finalAmount,
+      tax: taxAmount,
+      totalAmount,
+    };
+  });
+
+  return NextResponse.json(result, { status: 201 });
+});
+
+export const GET = withErrorHandler(async (req: NextRequest) => {
+  // Check authentication
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    throw new ValidationError("Authentication required");
+  }
+
+  const { searchParams } = new URL(req.url);
+  const page = parseInt(searchParams.get("page") || "1");
+  const limit = parseInt(searchParams.get("limit") || "50");
+  const skip = (page - 1) * limit;
+
+  const client = await clientPromise;
+  const db = client.db();
+
+  // Fetch orders with pagination
+  const orders = await db
+    .collection("orders")
+    .find()
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit)
+    .toArray();
+
+  const total = await db.collection("orders").countDocuments();
+
+  logger.info("Orders fetched", "GET /api/order", {
+    count: orders.length,
+    page,
+    limit,
+    total,
+  });
+
+  return NextResponse.json(
+    {
+      success: true,
+      orders,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
       },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Order placement error:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
-    return NextResponse.json(
-      { error: "Internal Server Error", details: errorMessage },
-      { status: 500 }
-    );
-  }
-}
-
-export async function GET(req: NextRequest) {
-  try {
-    const dbClient = await clientPromise;
-    const db = dbClient.db();
-
-    // Fetch all orders from the 'orders' collection
-    const orders = await db.collection("orders").find().toArray();
-
-    // If no orders are found
-    if (orders.length === 0) {
-      return NextResponse.json(
-        { message: "No orders found" },
-        { status: 404 }
-      );
-    }
-
-    // Return the orders in the response
-    return NextResponse.json(
-      { orders },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error fetching orders:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
+    },
+    { status: 200 }
+  );
+});
 

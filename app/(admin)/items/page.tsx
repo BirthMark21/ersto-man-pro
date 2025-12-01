@@ -308,25 +308,25 @@ export default function RestaurantMenuManagement() {
   }
 
   return (
-    <div className="container mx-auto p-4 space-y-8">
+    <div className="container mx-auto p-4 space-y-8 bg-[#662b9e] min-h-screen">
       <Toaster position="top-right" />
       
       {/* Enhanced header with background and shadow */}
-      <div className="bg-gradient-to-r from-indigo-500/10 to-purple-500/10 p-6 rounded-lg shadow-sm mb-8">
-        <h1 className="text-4xl font-bold flex items-center text-gray-800">
-          <ChefHat className="mr-3 text-indigo-600" size={32} />
+      <div className="bg-[#932b9e] border-2 border-[#662b9e] p-6 rounded-lg shadow-sm mb-8">
+        <h1 className="text-4xl font-bold flex items-center text-white">
+          <ChefHat className="mr-3 text-white" size={32} />
           Restaurant Menu Management
         </h1>
-        <p className="text-gray-600 mt-2 max-w-2xl">
+        <p className="text-white/80 mt-2 max-w-2xl">
           Manage your menu items, add new dishes, update prices, and organize your restaurant's offerings.
         </p>
       </div>
 
       {/* Enhanced filter section with card */}
-      <Card className="mb-8">
+      <Card className="mb-8 bg-[#932b9e] border-2 border-[#662b9e]">
         <CardHeader className="pb-2">
-          <CardTitle className="text-xl flex items-center">
-            <Filter className="mr-2" size={18} />
+          <CardTitle className="text-xl flex items-center text-white">
+            <Filter className="mr-2 text-white" size={18} />
             Filter & Search Options
           </CardTitle>
         </CardHeader>
@@ -334,22 +334,22 @@ export default function RestaurantMenuManagement() {
           <div className="flex flex-wrap justify-between items-center gap-4">
             <div className="flex flex-wrap items-center gap-4">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/70" />
                 <Input
                   type="text"
                   placeholder="Search items..."
-                  className="pl-10 w-64"
+                  className="pl-10 w-64 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                   onChange={(e) => debouncedSearch(e.target.value)}
                 />
               </div>
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-[180px] bg-[#662b9e] border-[#932b9e] text-white">
                   <SelectValue placeholder="Filter by category" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
+                <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
+                  <SelectItem value="all" className="text-white">All Categories</SelectItem>
                   {categories.map((category) => (
-                    <SelectItem key={category._id} value={category._id}>
+                    <SelectItem key={category._id} value={category._id} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                       {category.name}
                     </SelectItem>
                   ))}
@@ -357,7 +357,7 @@ export default function RestaurantMenuManagement() {
               </Select>
               
               <div className="flex flex-col space-y-1">
-                <Label className="text-sm font-medium">Price Range (ETB)</Label>
+                <Label className="text-sm font-medium text-white">Price Range (ETB)</Label>
                 <div className="flex items-center space-x-2">
                   <Slider
                     min={0}
@@ -386,10 +386,10 @@ export default function RestaurantMenuManagement() {
                   <Plus className="mr-2" /> Add New Item
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px] max-h-[90vh]">
+              <DialogContent className="sm:max-w-[600px] max-h-[90vh] bg-[#662b9e] border-2 border-[#932b9e] text-white">
                 <DialogHeader>
-                  <DialogTitle>{selectedItem ? "Edit Menu Item" : "Add New Menu Item"}</DialogTitle>
-                  <DialogDescription>
+                  <DialogTitle className="text-white">{selectedItem ? "Edit Menu Item" : "Add New Menu Item"}</DialogTitle>
+                  <DialogDescription className="text-white/80">
                     {selectedItem ? "Edit the details of the menu item." : "Add a new item to your menu."}
                   </DialogDescription>
                 </DialogHeader>
@@ -397,16 +397,16 @@ export default function RestaurantMenuManagement() {
                   <ScrollArea className="h-[60vh] pr-4">
                     <div className="space-y-4 py-4">
                       <Tabs defaultValue="basic" className="w-full">
-                        <TabsList className="grid w-full grid-cols-3">
-                          <TabsTrigger value="basic" className="flex items-center gap-1">
+                        <TabsList className="grid w-full grid-cols-3 bg-[#932b9e] border border-[#662b9e]">
+                          <TabsTrigger value="basic" className="flex items-center gap-1 text-white data-[state=active]:bg-[#662b9e] data-[state=active]:text-white">
                             <Menu className="h-4 w-4" />
                             Basic Info
                           </TabsTrigger>
-                          <TabsTrigger value="stock" className="flex items-center gap-1">
+                          <TabsTrigger value="stock" className="flex items-center gap-1 text-white data-[state=active]:bg-[#662b9e] data-[state=active]:text-white">
                             <Tag className="h-4 w-4" />
                             Stock
                           </TabsTrigger>
-                          <TabsTrigger value="nutrition" className="flex items-center gap-1">
+                          <TabsTrigger value="nutrition" className="flex items-center gap-1 text-white data-[state=active]:bg-[#662b9e] data-[state=active]:text-white">
                             <Coffee className="h-4 w-4" />
                             Nutrition
                           </TabsTrigger>
@@ -414,23 +414,23 @@ export default function RestaurantMenuManagement() {
                         <TabsContent value="basic">
                           <div className="space-y-4 pt-3">
                             <div className="grid gap-2">
-                              <Label htmlFor="name">Item Name</Label>
-                              <Input id="name" {...register("name")} placeholder="e.g., Spicy Chicken Burger" />
-                              {errors.name && <p className="text-red-500 text-sm">{errors.name.message}</p>}
+                              <Label htmlFor="name" className="text-white">Item Name</Label>
+                              <Input id="name" {...register("name")} placeholder="e.g., Spicy Chicken Burger" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+                              {errors.name && <p className="text-red-400 text-sm">{errors.name.message}</p>}
                             </div>
                             <div className="grid gap-2">
-                              <Label htmlFor="category">Category</Label>
+                              <Label htmlFor="category" className="text-white">Category</Label>
                               <Controller
                                 name="categoryId"
                                 control={control}
                                 render={({ field }) => (
                                   <Select onValueChange={field.onChange} value={field.value || undefined}>
-                                    <SelectTrigger id="category">
+                                    <SelectTrigger id="category" className="bg-[#662b9e] border-[#932b9e] text-white">
                                       <SelectValue placeholder="Select Category" />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                                       {categories.map((category) => (
-                                        <SelectItem key={category._id} value={category._id}>
+                                        <SelectItem key={category._id} value={category._id} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                                           {category.name}
                                         </SelectItem>
                                       ))}
@@ -438,54 +438,56 @@ export default function RestaurantMenuManagement() {
                                   </Select>
                                 )}
                               />
-                              {errors.categoryId && <p className="text-red-500 text-sm">{errors.categoryId.message}</p>}
+                              {errors.categoryId && <p className="text-red-400 text-sm">{errors.categoryId.message}</p>}
                             </div>
                             <div className="grid gap-2">
-                              <Label htmlFor="description">Description</Label>
+                              <Label htmlFor="description" className="text-white">Description</Label>
                               <Textarea 
                                 id="description" 
                                 {...register("description")} 
                                 placeholder="Describe the item, its ingredients, flavors, etc." 
-                                className="min-h-[100px]" 
+                                className="min-h-[100px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" 
                               />
-                              {errors.description && <p className="text-red-500 text-sm">{errors.description.message}</p>}
+                              {errors.description && <p className="text-red-400 text-sm">{errors.description.message}</p>}
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                               <div className="grid gap-2">
-                                <Label htmlFor="price">Price (ETB)</Label>
+                                <Label htmlFor="price" className="text-white">Price (ETB)</Label>
                                 <Input
                                   id="price"
                                   {...register("price", { valueAsNumber: true })}
                                   type="number"
                                   step="0.01"
                                   placeholder="0.00"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                                 />
-                                {errors.price && <p className="text-red-500 text-sm">{errors.price.message}</p>}
+                                {errors.price && <p className="text-red-400 text-sm">{errors.price.message}</p>}
                               </div>
                               <div className="grid gap-2">
-                                <Label htmlFor="prepTime">Preparation Time (min)</Label>
+                                <Label htmlFor="prepTime" className="text-white">Preparation Time (min)</Label>
                                 <Input
                                   id="prepTime"
                                   {...register("preparationTime", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="10"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                                 />
                                 {errors.preparationTime && (
-                                  <p className="text-red-500 text-sm">{errors.preparationTime.message}</p>
+                                  <p className="text-red-400 text-sm">{errors.preparationTime.message}</p>
                                 )}
                               </div>
                             </div>
                             <div className="grid gap-2">
-                              <Label>Item Image</Label>
+                              <Label className="text-white">Item Image</Label>
                               <div className="grid gap-4 items-center">
                                 <div className="flex items-center space-x-2">
-                                  <div className="relative border rounded-md border-gray-200 w-full">
+                                  <div className="relative border rounded-md border-[#932b9e] w-full">
                                     <Input 
                                       id="imageUpload" 
                                       type="file" 
                                       accept="image/*" 
                                       onChange={handleImageUpload} 
-                                      className="p-2" 
+                                      className="p-2 bg-[#662b9e] border-[#932b9e] text-white" 
                                     />
                                   </div>
                                 </div>
@@ -514,7 +516,7 @@ export default function RestaurantMenuManagement() {
                                         checked={field.value}
                                         onCheckedChange={field.onChange}
                                       />
-                                      <Label htmlFor="isActive" className="cursor-pointer">Active Item</Label>
+                                      <Label htmlFor="isActive" className="cursor-pointer text-white">Active Item</Label>
                                     </div>
                                   )}
                                 />
@@ -530,7 +532,7 @@ export default function RestaurantMenuManagement() {
                                         checked={field.value}
                                         onCheckedChange={field.onChange}
                                       />
-                                      <Label htmlFor="isFeatured" className="cursor-pointer">Featured Item</Label>
+                                      <Label htmlFor="isFeatured" className="cursor-pointer text-white">Featured Item</Label>
                                     </div>
                                   )}
                                 />
@@ -541,38 +543,38 @@ export default function RestaurantMenuManagement() {
                         <TabsContent value="stock">
                           <div className="space-y-4 pt-3">
                             <div className="flex items-center justify-between mb-2">
-                              <h3 className="text-sm font-medium">Required Stock Items</h3>
+                              <h3 className="text-sm font-medium text-white">Required Stock Items</h3>
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={() => append({ stockId: "", quantity: 0 })}
-                                className="text-xs h-8"
+                                className="text-xs h-8 bg-[#662b9e] border-[#932b9e] text-white hover:bg-[#932b9e]"
                               >
                                 <Plus className="mr-1 h-3 w-3" /> Add Ingredient
                               </Button>
                             </div>
                             {fields.length === 0 && (
-                              <div className="text-center py-4 bg-gray-50 rounded-md">
-                                <p className="text-gray-500 text-sm">No ingredients added yet</p>
-                                <p className="text-gray-400 text-xs mt-1">Click the button above to add ingredients</p>
+                              <div className="text-center py-4 bg-[#662b9e] rounded-md border border-[#932b9e]">
+                                <p className="text-white/80 text-sm">No ingredients added yet</p>
+                                <p className="text-white/60 text-xs mt-1">Click the button above to add ingredients</p>
                               </div>
                             )}
                             {fields.map((field, index) => (
-                              <div key={field.id} className="flex items-center space-x-2 bg-gray-50 p-3 rounded-md">
+                              <div key={field.id} className="flex items-center space-x-2 bg-[#662b9e] p-3 rounded-md border border-[#932b9e]">
                                 <div className="flex-1">
-                                  <Label htmlFor={`stock-${index}`} className="text-xs mb-1 block">Ingredient</Label>
+                                  <Label htmlFor={`stock-${index}`} className="text-xs mb-1 block text-white">Ingredient</Label>
                                   <Controller
                                     name={`requiredStock.${index}.stockId`}
                                     control={control}
                                     render={({ field }) => (
                                       <Select onValueChange={field.onChange} value={field.value || undefined}>
-                                        <SelectTrigger id={`stock-${index}`} className="w-full">
+                                        <SelectTrigger id={`stock-${index}`} className="w-full bg-[#662b9e] border-[#932b9e] text-white">
                                           <SelectValue placeholder="Select Ingredient" />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                                           {stocks.map((stock) => (
-                                            <SelectItem key={stock._id} value={stock._id}>
+                                            <SelectItem key={stock._id} value={stock._id} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                                               {stock.name}
                                             </SelectItem>
                                           ))}
@@ -582,17 +584,17 @@ export default function RestaurantMenuManagement() {
                                   />
                                 </div>
                                 <div className="w-1/4">
-                                  <Label htmlFor={`quantity-${index}`} className="text-xs mb-1 block">Qty</Label>
+                                  <Label htmlFor={`quantity-${index}`} className="text-xs mb-1 block text-white">Qty</Label>
                                   <Input
                                     id={`quantity-${index}`}
                                     {...register(`requiredStock.${index}.quantity` as const, { valueAsNumber: true })}
                                     type="number"
                                     placeholder="0"
-                                    className="w-full"
+                                    className="w-full bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                                   />
                                 </div>
                                 <div className="flex items-end pb-1">
-                                  <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50">
+                                  <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-8 w-8 text-red-400 hover:text-red-300 hover:bg-[#932b9e]">
                                     <X className="h-4 w-4" />
                                   </Button>
                                 </div>
@@ -602,42 +604,46 @@ export default function RestaurantMenuManagement() {
                         </TabsContent>
                         <TabsContent value="nutrition">
                           <div className="space-y-4 pt-3">
-                            <h3 className="text-sm font-medium">Nutritional Information</h3>
+                            <h3 className="text-sm font-medium text-white">Nutritional Information</h3>
                             <div className="grid grid-cols-2 gap-4">
                               <div className="grid gap-2">
-                                <Label htmlFor="calories">Calories</Label>
+                                <Label htmlFor="calories" className="text-white">Calories</Label>
                                 <Input
                                   id="calories"
                                   {...register("nutritionalInfo.calories", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="0"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                                 />
                               </div>
                               <div className="grid gap-2">
-                                <Label htmlFor="protein">Protein (g)</Label>
+                                <Label htmlFor="protein" className="text-white">Protein (g)</Label>
                                 <Input
                                   id="protein"
                                   {...register("nutritionalInfo.protein", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="0"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                                 />
                               </div>
                               <div className="grid gap-2">
-                                <Label htmlFor="carbs">Carbohydrates (g)</Label>
+                                <Label htmlFor="carbs" className="text-white">Carbohydrates (g)</Label>
                                 <Input
                                   id="carbs"
                                   {...register("nutritionalInfo.carbohydrates", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="0"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                                 />
                               </div>
                               <div className="grid gap-2">
-                                <Label htmlFor="fat">Fat (g)</Label>
+                                <Label htmlFor="fat" className="text-white">Fat (g)</Label>
                                 <Input
                                   id="fat"
                                   {...register("nutritionalInfo.fat", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="0"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
                                 />
                               </div>
                             </div>
@@ -647,7 +653,7 @@ export default function RestaurantMenuManagement() {
                     </div>
                   </ScrollArea>
                   <DialogFooter className="pt-2">
-                    <Button type="submit" className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700" disabled={isLoading}>
+                    <Button type="submit" className="bg-[#932b9e] hover:bg-[#662b9e] text-white border-2 border-[#662b9e]" disabled={isLoading}>
                       {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                       {selectedItem ? "Update Item" : "Create Item"}
                     </Button>
@@ -662,7 +668,7 @@ export default function RestaurantMenuManagement() {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {currentItems.length > 0 ? (
           currentItems.map((item) => (
-            <Card key={item._id} className="overflow-hidden hover:shadow-lg transition-shadow duration-300 group border border-gray-200">
+            <Card key={item._id} className="overflow-hidden hover:shadow-lg transition-shadow duration-300 group bg-[#932b9e] border-2 border-[#662b9e]">
               <div className="relative">
                 <CardHeader className="p-0">
                   <img 
@@ -684,40 +690,40 @@ export default function RestaurantMenuManagement() {
                 </Badge>
               </div>
               <CardContent className="p-4">
-                <CardTitle className="text-lg font-semibold mb-2 line-clamp-1">
+                <CardTitle className="text-lg font-semibold mb-2 line-clamp-1 text-white">
                   {item.name}
                 </CardTitle>
-                <p className="text-sm text-gray-600 mb-3 line-clamp-2 h-10">
+                <p className="text-sm text-white/80 mb-3 line-clamp-2 h-10">
                   {item.description}
                 </p>
                 <div className="flex flex-col gap-2">
                   <div className="flex justify-between items-center">
-                    <span className="flex items-center text-sm font-medium text-gray-900">
-                      <Tag className="mr-1.5 text-green-600" size={14} />
+                    <span className="flex items-center text-sm font-medium text-white">
+                      <Tag className="mr-1.5 text-green-400" size={14} />
                       {item.price.toFixed(2)} ETB
                     </span>
-                    <span className="flex items-center text-sm text-gray-500">
-                      <Clock className="mr-1.5 text-orange-500" size={14} />
+                    <span className="flex items-center text-sm text-white/80">
+                      <Clock className="mr-1.5 text-orange-400" size={14} />
                       {item.preparationTime} min
                     </span>
                   </div>
-                  <div className="flex items-center text-xs text-gray-500 pt-1">
-                    <Coffee className="mr-1.5 text-indigo-500" size={14} />
+                  <div className="flex items-center text-xs text-white/80 pt-1">
+                    <Coffee className="mr-1.5 text-indigo-400" size={14} />
                     {categories.find((c) => c._id === item.categoryId)?.name || "Uncategorized"}
                   </div>
                 </div>
               </CardContent>
-              <Separator />
-              <CardFooter className="flex justify-between p-3 bg-gray-50">
-                <Button variant="ghost" size="sm" onClick={() => handleViewDetails(item)} className="flex-1 mr-1">
+              <Separator className="bg-[#662b9e]" />
+              <CardFooter className="flex justify-between p-3 bg-[#932b9e]">
+                <Button variant="ghost" size="sm" onClick={() => handleViewDetails(item)} className="flex-1 mr-1 text-white hover:bg-[#662b9e]">
                   <Eye className="mr-1.5" size={15} />
                   View
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => handleEdit(item)} className="flex-1 mr-1">
+                <Button variant="ghost" size="sm" onClick={() => handleEdit(item)} className="flex-1 mr-1 text-white hover:bg-[#662b9e]">
                   <Edit className="mr-1.5" size={15} />
                   Edit
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => handleDelete(item._id!)} className="flex-1 text-red-600 hover:text-red-700 hover:bg-red-50">
+                <Button variant="ghost" size="sm" onClick={() => handleDelete(item._id!)} className="flex-1 text-red-400 hover:text-red-300 hover:bg-[#662b9e]">
                   <Trash2 className="mr-1.5" size={15} />
                   Delete
                 </Button>
@@ -726,9 +732,9 @@ export default function RestaurantMenuManagement() {
           ))
         ) : (
           <div className="col-span-full flex flex-col items-center justify-center p-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-            <Menu className="h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="text-lg font-medium text-gray-900">No items found</h3>
-            <p className="text-sm text-gray-500 mt-1">Try adjusting your search or filter criteria</p>
+            <Menu className="h-12 w-12 text-white/70 mb-4" />
+            <h3 className="text-lg font-medium text-white">No items found</h3>
+            <p className="text-sm text-white/80 mt-1">Try adjusting your search or filter criteria</p>
           </div>
         )}
       </div>
@@ -770,10 +776,10 @@ export default function RestaurantMenuManagement() {
       </div>
 
       <Dialog open={isViewDetailsOpen} onOpenChange={setIsViewDetailsOpen}>
-        <DialogContent className="sm:max-w-[600px] max-h-[90vh]">
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] bg-[#662b9e] border-2 border-[#932b9e] text-white">
           <DialogHeader>
-            <DialogTitle className="text-2xl">Item Details</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-2xl text-white">Item Details</DialogTitle>
+            <DialogDescription className="text-white/80">
               Detailed information about the selected menu item
             </DialogDescription>
           </DialogHeader>
@@ -795,94 +801,94 @@ export default function RestaurantMenuManagement() {
                 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-bold">{selectedItem.name}</h2>
+                    <h2 className="text-2xl font-bold text-white">{selectedItem.name}</h2>
                     <Badge variant={selectedItem.isActive ? "default" : "secondary"} className="ml-2">
                       {selectedItem.isActive ? "Active" : "Inactive"}
                     </Badge>
                   </div>
-                  <p className="text-gray-500 text-sm">
+                  <p className="text-white/80 text-sm">
                     {categories.find((c) => c._id === selectedItem.categoryId)?.name}
                   </p>
                 </div>
                 
-                <Separator />
+                <Separator className="bg-[#932b9e]" />
                 
                 <div>
-                  <h3 className="text-lg font-semibold mb-2">Description</h3>
-                  <p className="text-gray-600">{selectedItem.description}</p>
+                  <h3 className="text-lg font-semibold mb-2 text-white">Description</h3>
+                  <p className="text-white/90 bg-[#932b9e] p-3 rounded-lg">{selectedItem.description}</p>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-6">
-                  <Card className="bg-gradient-to-b from-green-50 to-white">
+                  <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center text-green-700">
+                      <CardTitle className="text-sm flex items-center text-white">
                         <Tag className="mr-2 h-4 w-4" />
                         Price
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-2xl font-bold">{selectedItem.price.toFixed(2)} <span className="text-sm font-normal">ETB</span></p>
+                      <p className="text-2xl font-bold text-white">{selectedItem.price.toFixed(2)} <span className="text-sm font-normal">ETB</span></p>
                     </CardContent>
                   </Card>
                   
-                  <Card className="bg-gradient-to-b from-orange-50 to-white">
+                  <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center text-orange-700">
+                      <CardTitle className="text-sm flex items-center text-white">
                         <Clock className="mr-2 h-4 w-4" />
                         Preparation Time
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-2xl font-bold">{selectedItem.preparationTime} <span className="text-sm font-normal">minutes</span></p>
+                      <p className="text-2xl font-bold text-white">{selectedItem.preparationTime} <span className="text-sm font-normal">minutes</span></p>
                     </CardContent>
                   </Card>
                 </div>
                 
                 <div>
-                  <h3 className="text-lg font-semibold mb-2">Nutritional Information</h3>
+                  <h3 className="text-lg font-semibold mb-2 text-white">Nutritional Information</h3>
                   <div className="grid grid-cols-4 gap-3">
-                    <Card className="text-center p-3">
-                      <p className="text-lg font-bold">{selectedItem.nutritionalInfo.calories}</p>
-                      <p className="text-xs text-gray-500">Calories</p>
+                    <Card className="text-center p-3 bg-[#932b9e] border-2 border-[#662b9e]">
+                      <p className="text-lg font-bold text-white">{selectedItem.nutritionalInfo.calories}</p>
+                      <p className="text-xs text-white/80">Calories</p>
                     </Card>
-                    <Card className="text-center p-3">
-                      <p className="text-lg font-bold">{selectedItem.nutritionalInfo.protein}g</p>
-                      <p className="text-xs text-gray-500">Protein</p>
+                    <Card className="text-center p-3 bg-[#932b9e] border-2 border-[#662b9e]">
+                      <p className="text-lg font-bold text-white">{selectedItem.nutritionalInfo.protein}g</p>
+                      <p className="text-xs text-white/80">Protein</p>
                     </Card>
-                    <Card className="text-center p-3">
-                      <p className="text-lg font-bold">{selectedItem.nutritionalInfo.carbohydrates}g</p>
-                      <p className="text-xs text-gray-500">Carbs</p>
+                    <Card className="text-center p-3 bg-[#932b9e] border-2 border-[#662b9e]">
+                      <p className="text-lg font-bold text-white">{selectedItem.nutritionalInfo.carbohydrates}g</p>
+                      <p className="text-xs text-white/80">Carbs</p>
                     </Card>
-                    <Card className="text-center p-3">
-                      <p className="text-lg font-bold">{selectedItem.nutritionalInfo.fat}g</p>
-                      <p className="text-xs text-gray-500">Fat</p>
+                    <Card className="text-center p-3 bg-[#932b9e] border-2 border-[#662b9e]">
+                      <p className="text-lg font-bold text-white">{selectedItem.nutritionalInfo.fat}g</p>
+                      <p className="text-xs text-white/80">Fat</p>
                     </Card>
                   </div>
                 </div>
                 
                 <div>
-                  <h3 className="text-lg font-semibold mb-2">Required Stock</h3>
+                  <h3 className="text-lg font-semibold mb-2 text-white">Required Stock</h3>
                   {selectedItem.requiredStock.length > 0 ? (
-                    <div className="bg-gray-50 rounded-lg p-3">
+                    <div className="bg-[#932b9e] rounded-lg p-3 border-2 border-[#662b9e]">
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="border-b border-gray-200">
-                            <th className="text-left pb-2">Ingredient</th>
-                            <th className="text-right pb-2">Quantity</th>
+                          <tr className="border-b border-[#662b9e]">
+                            <th className="text-left pb-2 text-white">Ingredient</th>
+                            <th className="text-right pb-2 text-white">Quantity</th>
                           </tr>
                         </thead>
                         <tbody>
                           {selectedItem.requiredStock.map((stock, index) => (
-                            <tr key={index} className="border-b border-gray-100 last:border-0">
-                              <td className="py-2">{stocks.find((s) => s._id === stock.stockId)?.name || "Unknown"}</td>
-                              <td className="text-right py-2">{stock.quantity}</td>
+                            <tr key={index} className="border-b border-[#662b9e] last:border-0">
+                              <td className="py-2 text-white">{stocks.find((s) => s._id === stock.stockId)?.name || "Unknown"}</td>
+                              <td className="text-right py-2 text-white">{stock.quantity}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                   ) : (
-                    <p className="text-gray-500 italic">No stock requirements defined</p>
+                    <p className="text-white/80 italic">No stock requirements defined</p>
                   )}
                 </div>
               </div>

@@ -1,23 +1,27 @@
-
+import { z } from "zod";
 import { ObjectId } from "mongodb";
 
-export interface Expense {
+export const ExpenseSchema = z.object({
+  title: z.string().min(2, "Title must be at least 2 characters"),
+  description: z.string().optional(),
+  amount: z.number().positive("Amount must be positive"),
+  category: z.string().min(1, "Category is required"),
+  date: z.coerce.date(),
+  tags: z.array(z.string()).optional(),
+  recurring: z.boolean().default(false),
+  frequency: z.enum(['Daily', 'Weekly', 'Monthly', 'Yearly']).optional(),
+  // createdBy will be injected from the authenticated session on the server
+  createdBy: z.string().or(z.instanceof(ObjectId)).optional(),
+  status: z.enum(['Pending', 'Paid']).default('Pending'),
+  notes: z.string().optional(),
+  priority: z.enum(['Low', 'Medium', 'High', 'Critical']).default('Medium'),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+});
+
+export type Expense = z.infer<typeof ExpenseSchema> & {
   _id?: ObjectId;
-  title: string;
-  description?: string;
-  amount: number;
-  category: string;
-  date: Date;
-  tags?: string[];
-  recurring: boolean;
-  frequency?: 'Daily' | 'Weekly' | 'Monthly' | 'Yearly';
-  createdBy: ObjectId;
-  status: 'Pending' | 'Paid';
-  notes?: string;
-  priority: 'Low' | 'Medium' | 'High' | 'Critical';
-  createdAt?: Date;
-  updatedAt?: Date;
-}
+};
 
 export const ExpenseCategories = [
     'Food and Beverage Supplies',

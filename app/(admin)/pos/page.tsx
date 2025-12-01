@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, useMemo, Suspense, lazy, useRef } from "react"
+import React, { useState, useEffect, useCallback, useMemo, Suspense, lazy, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { toast } from "react-hot-toast"
@@ -50,7 +50,7 @@ import { Progress } from "@/components/ui/progress"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
 interface MenuItem {
   _id: string
@@ -81,6 +81,15 @@ interface Waiter {
   name: string
   shift: string
   avatar: string
+}
+
+interface PosTable {
+  _id: string
+  tableNumber: string
+  name?: string
+  capacity?: number
+  status?: string
+  isActive?: boolean
 }
 
 // Custom debounce function implementation
@@ -134,7 +143,7 @@ const fadeInUp = {
 
 // Lazily loaded components
 const MenuItemComponent = lazy(() => {
-  return new Promise<{ default: React.ComponentType<any> }>((resolve) => {
+  return new Promise<{ default: any }>((resolve) => {
     setTimeout(() => {
       resolve({
         default: ({
@@ -144,7 +153,7 @@ const MenuItemComponent = lazy(() => {
           item: MenuItem
           addToCart: (item: MenuItem) => void
         }) => (
-          <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-md hover:scale-[1.01] bg-background hover:bg-background/95 rounded-lg border-border/40 hover:border-primary/30 group">
+          <Card className="overflow-hidden h-full transition-all duration-300 hover:shadow-md hover:scale-[1.01] bg-[#932b9e] border-2 border-[#662b9e] hover:border-[#932b9e] rounded-lg group">
             <div className="relative aspect-square sm:aspect-[4/3] overflow-hidden rounded-t-lg">
               <Image
                 src={item.imageUrl || "/placeholder.svg"}
@@ -193,17 +202,17 @@ const MenuItemComponent = lazy(() => {
             
             <CardContent className="p-2 sm:p-3 flex flex-col gap-1 sm:gap-2 h-full">
               <div className="space-y-0.5 flex-grow">
-                <h3 className="font-medium text-xs sm:text-sm line-clamp-1 group-hover:text-primary transition-colors">{item.name}</h3>
-                <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-1 sm:line-clamp-2">{item.description}</p>
+                <h3 className="font-medium text-xs sm:text-sm line-clamp-1 text-white group-hover:text-white transition-colors">{item.name}</h3>
+                <p className="text-[10px] sm:text-xs text-white/80 line-clamp-1 sm:line-clamp-2">{item.description}</p>
               </div>
 
               <div className="flex items-center justify-between mt-auto pt-1">
-                <div className="flex items-center gap-1 text-[9px] text-muted-foreground">
-                  <Badge variant="outline" className="h-4 px-1 text-[8px] font-normal flex items-center gap-0.5">
+                <div className="flex items-center gap-1 text-[9px] text-white/80">
+                  <Badge variant="outline" className="h-4 px-1 text-[8px] font-normal flex items-center gap-0.5 bg-[#662b9e] border-[#932b9e] text-white">
                     <Clock className="h-2 w-2" />
                     {item.preparationTime}m
                   </Badge>
-                  <Badge variant="outline" className="h-4 px-1 text-[8px] font-normal flex items-center gap-0.5">
+                  <Badge variant="outline" className="h-4 px-1 text-[8px] font-normal flex items-center gap-0.5 bg-[#662b9e] border-[#932b9e] text-white">
                     <Utensils className="h-2 w-2" />
                     {item.calories}cal
                   </Badge>
@@ -250,7 +259,7 @@ const MenuItemComponent = lazy(() => {
 })
 
 const MenuItemFallback = () => (
-  <div className="overflow-hidden h-full rounded-lg border border-border/40 bg-background/60">
+  <div className="overflow-hidden h-full rounded-lg border-2 border-[#662b9e] bg-[#932b9e]">
     <div className="relative aspect-square sm:aspect-[4/3] bg-muted/40 animate-pulse rounded-t-lg"></div>
     <div className="p-2 sm:p-3 space-y-1 sm:space-y-2">
       <div className="h-3 bg-muted/40 animate-pulse rounded-md w-3/4"></div>
@@ -268,6 +277,7 @@ export default function OrderPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<MenuItem[]>([])
   const [waiters, setWaiters] = useState<Waiter[]>([])
+  const [tables, setTables] = useState<PosTable[]>([])
   const [selectedCategory, setSelectedCategory] = useState("all")
   const [cart, setCart] = useState<CartItem[]>([])
   const [selectedWaiter, setSelectedWaiter] = useState("")
@@ -365,22 +375,38 @@ export default function OrderPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [itemsRes, categoriesRes, waitersRes] = await Promise.all([
-          fetch("/api/items"),
-          fetch("/api/item-category"),
-          fetch("/api/waitress"),
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 15000) // 15s timeout
+
+        const [itemsRes, categoriesRes, waitersRes, tablesRes] = await Promise.all([
+          fetch("/api/items", { signal: controller.signal }),
+          fetch("/api/item-category", { signal: controller.signal }),
+          fetch("/api/waitress", { signal: controller.signal }),
+          fetch("/api/table", { signal: controller.signal }),
         ])
+
+        clearTimeout(timeoutId)
 
         const itemsData = await itemsRes.json()
         const categoriesData = await categoriesRes.json()
         const waitersData = await waitersRes.json()
+        const tablesData = await tablesRes.json()
 
-        setItems(itemsData.items || [])
-        setCategories(categoriesData.data || [])
-        setWaiters(waitersData || [])
+        setItems(Array.isArray(itemsData.items) ? itemsData.items : [])
+        setCategories(Array.isArray(categoriesData.data) ? categoriesData.data : [])
+        setWaiters(Array.isArray(waitersData?.data) ? waitersData.data : Array.isArray(waitersData) ? waitersData : [])
+        setTables(
+          Array.isArray(tablesData?.data)
+            ? tablesData.data.filter((t: PosTable) => t.isActive !== false)
+            : []
+        )
       } catch (error) {
-        console.error("Error fetching data:", error)
-        toast.error("Failed to load menu data")
+        console.error("Error fetching POS data:", error)
+        if ((error as any)?.name === "AbortError") {
+          toast.error("Loading menu data is taking too long. Please check your connection or try again.")
+        } else {
+          toast.error("Failed to load menu data")
+        }
       } finally {
         setIsLoading(false)
       }
@@ -591,14 +617,23 @@ export default function OrderPage() {
           </div>
             
             <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap order-3 sm:order-2 w-full sm:w-auto mt-2 sm:mt-0">
-              <Select value={tableNumber} onValueChange={setTableNumber}>
-                <SelectTrigger className="w-[70px] sm:w-[85px] lg:w-[100px] bg-background/70 text-xs h-8">
+            <Select value={tableNumber} onValueChange={setTableNumber}>
+                <SelectTrigger className="w-[90px] sm:w-[110px] lg:w-[130px] bg-background/70 text-xs h-8">
                   <SelectValue placeholder="Table #" />
                 </SelectTrigger>
                 <SelectContent>
-                  {Array.from({ length: 20 }, (_, i) => (
-                    <SelectItem key={i} value={`T${i + 1}`}>Table {i + 1}</SelectItem>
-                  ))}
+                  {tables.length === 0 ? (
+                    <SelectItem value="" disabled>
+                      No tables
+                    </SelectItem>
+                  ) : (
+                    tables.map((table) => (
+                      <SelectItem key={table._id} value={String(table.tableNumber)}>
+                        Table {table.tableNumber}
+                        {table.name ? ` - ${table.name}` : ""}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
               
@@ -664,6 +699,9 @@ export default function OrderPage() {
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col h-full border-l">
+                  <SheetHeader className="sr-only">
+                    <SheetTitle>Cart</SheetTitle>
+                  </SheetHeader>
                   <CartPanel 
                     cart={cart}
                     updateQuantity={updateQuantity}
@@ -795,20 +833,26 @@ export default function OrderPage() {
 
       {/* Insufficient Stock Dialog */}
       <Dialog open={!!insufficientStockItem} onOpenChange={() => setInsufficientStockItem(null)}>
-        <DialogContent className="sm:max-w-md border-primary/10 bg-background/95 backdrop-blur-md rounded-2xl max-w-[90%] p-4 sm:p-6">
+        <DialogContent className="sm:max-w-md bg-[#662b9e] border-2 border-[#932b9e] rounded-2xl max-w-[90%] p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="text-base sm:text-xl font-semibold flex items-center gap-2">
-              <div className="bg-destructive/10 rounded-full p-1.5">
-                <X className="h-4 w-4 sm:h-5 sm:w-5 text-destructive" />
-              </div>
-              Insufficient Stock
+            <DialogTitle className="text-base sm:text-xl font-semibold flex items-center gap-2 text-white">
+              <span className="flex items-center gap-2">
+                <div className="bg-destructive/10 rounded-full p-1.5">
+                  <X className="h-4 w-4 sm:h-5 sm:w-5 text-destructive" />
+                </div>
+                <span>Insufficient Stock</span>
+              </span>
             </DialogTitle>
-            <DialogDescription className="pt-2 sm:pt-3 text-xs sm:text-base">
-              We're sorry, but there is insufficient stock for the item:
-              <Badge variant="outline" className="ml-2 font-medium text-foreground border-primary/20 px-2 py-1 text-xs">
-                {insufficientStockItem}
-              </Badge>
-              <p className="mt-2">Please adjust your order or check back later.</p>
+            <DialogDescription asChild>
+              <div className="pt-2 sm:pt-3 text-xs sm:text-base text-white/80">
+                <p>
+                  We're sorry, but there is insufficient stock for the item:
+                  <Badge variant="outline" className="ml-2 font-medium text-white border-[#932b9e] px-2 py-1 text-xs">
+                    {insufficientStockItem}
+                  </Badge>
+                </p>
+                <p className="mt-2">Please adjust your order or check back later.</p>
+              </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="sm:justify-end">
@@ -893,7 +937,7 @@ export default function OrderPage() {
 // List View Item Component
 function ListViewItem({ item, addToCart }: { item: MenuItem; addToCart: (item: MenuItem) => void }) {
   return (
-    <div className="flex border border-border/40 rounded-lg overflow-hidden hover:border-primary/30 transition-all bg-background hover:bg-background/95 hover:shadow-sm group">
+    <div className="flex border-2 border-[#662b9e] rounded-lg overflow-hidden hover:border-[#932b9e] transition-all bg-[#932b9e] hover:bg-[#932b9e] hover:shadow-sm group">
       <div className="relative h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0 overflow-hidden">
         <Image
           src={item.imageUrl || "/placeholder.svg"}
@@ -917,19 +961,19 @@ function ListViewItem({ item, addToCart }: { item: MenuItem; addToCart: (item: M
       <div className="flex-1 p-1.5 sm:p-2 flex flex-col">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="font-medium text-xs line-clamp-1 group-hover:text-primary transition-colors">{item.name}</h3>
-            <p className="text-[9px] sm:text-[10px] text-muted-foreground line-clamp-1 mt-0.5">{item.description}</p>
+            <h3 className="font-medium text-xs line-clamp-1 text-white group-hover:text-white transition-colors">{item.name}</h3>
+            <p className="text-[9px] sm:text-[10px] text-white/80 line-clamp-1 mt-0.5">{item.description}</p>
           </div>
           <div className="flex flex-col items-end">
-            <span className="text-xs font-medium text-primary">
+            <span className="text-xs font-medium text-white">
               {new Intl.NumberFormat('en-ET', { style: 'currency', currency: 'ETB' }).format(item.price)}
             </span>
             <div className="flex gap-1 mt-0.5 text-[8px]">
-              <Badge variant="outline" className="h-3.5 px-1 text-[7px] font-normal flex items-center gap-0.5">
+              <Badge variant="outline" className="h-3.5 px-1 text-[7px] font-normal flex items-center gap-0.5 bg-[#662b9e] border-[#932b9e] text-white">
                 <Clock className="h-1.5 w-1.5" />
                 {item.preparationTime}m
               </Badge>
-              <Badge variant="outline" className="h-3.5 px-1 text-[7px] font-normal flex items-center gap-0.5">
+              <Badge variant="outline" className="h-3.5 px-1 text-[7px] font-normal flex items-center gap-0.5 bg-[#662b9e] border-[#932b9e] text-white">
                 <Utensils className="h-1.5 w-1.5" />
                 {item.calories}cal
               </Badge>

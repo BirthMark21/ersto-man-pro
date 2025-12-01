@@ -5,7 +5,16 @@ import bcrypt from "bcrypt";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { name, email, password, phoneNumber, role } = body;
+    const { name, email, password, phoneNumber } = body;
+    
+    // Validate required fields
+    if (!name || !email || !password) {
+      return NextResponse.json(
+        { message: "Name, email, and password are required" },
+        { status: 400 }
+      );
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const client = await clientPromise;
@@ -20,13 +29,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Always set role to CUSTOMER for public signup (security: ignore any role from request)
     const user = await db.collection("users").insertOne({
       name,
       email,
       password: hashedPassword,
-      phoneNumber,
-      role: "CUSTOMER",
+      phoneNumber: phoneNumber || "",
+      role: "CUSTOMER", // Default role for all signups
       createdAt: new Date(),
+      updatedAt: new Date(),
     });
 
     return NextResponse.json(

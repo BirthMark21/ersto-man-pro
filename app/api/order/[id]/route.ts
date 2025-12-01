@@ -1,168 +1,136 @@
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { TableOrderSchema, OrderStatus } from "@/models/Orders"; // Ensure correct schema import
+import { TableOrderSchema, OrderStatus } from "@/models/Orders";
+import { createGetRoute, createPutRoute, createDeleteRoute, createApiRoute } from "@/lib/api-wrapper";
+import { validateObjectId } from "@/lib/validation";
+import { ValidationError, NotFoundError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-// GET: Retrieve an order by ID
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const dbClient = await clientPromise;
-    const db = dbClient.db();
+export const GET = createGetRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
 
-    const orderId = params.id;
-
-    // Validate the order ID
-    if (!ObjectId.isValid(orderId)) {
-      return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid order ID");
     }
 
-    // Find the order by ID
-    const order = await db
-      .collection("orders")
-      .findOne({ _id: new ObjectId(orderId) });
+    const dbClient = await clientPromise;
+    const db = dbClient.db();
+    const order = await db.collection("orders").findOne({ _id: new ObjectId(id) });
 
     if (!order) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      throw new NotFoundError("Order not found");
     }
 
-    // Return the order
     return NextResponse.json({ success: true, order }, { status: 200 });
-  } catch (error) {
-    console.error("Error fetching order:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "KITCHEN", "POS", "FINANCE"] }
+);
 
-// PUT: Update an order by ID
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const dbClient = await clientPromise;
-    const db = dbClient.db();
+export const PUT = createPutRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
 
-    const orderId = params.id;
-
-    // Validate the order ID
-    if (!ObjectId.isValid(orderId)) {
-      return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid order ID");
     }
 
     const body = await req.json();
+    const validatedOrder = TableOrderSchema.omit({ _id: true }).parse(body);
 
-    // Validate the updated order data
-    const validatedOrder = TableOrderSchema.parse({
-      ...body,
-      _id: undefined, // Ensure _id is not part of the body
-    });
-
-    // Update the order in the database
+    const dbClient = await clientPromise;
+    const db = dbClient.db();
     const result = await db.collection("orders").updateOne(
-      { _id: new ObjectId(orderId) },
+      { _id: new ObjectId(id) },
       {
         $set: {
           ...validatedOrder,
-          updatedAt: new Date(), // Update the updatedAt field
+          updatedAt: new Date(),
         },
       }
     );
 
     if (result.matchedCount === 0) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      throw new NotFoundError("Order not found");
     }
 
-    // Return success response
-    return NextResponse.json(
-      { success: true, message: "Order updated successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error updating order:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
+    const updatedOrder = await db.collection("orders").findOne({ _id: new ObjectId(id) });
 
-// DELETE: Delete an order by ID
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  try {
+    logger.info("Order updated", "PUT /api/order/[id]", {
+      orderId: id,
+      userId: session?.user?.id,
+    });
+
+
+    return NextResponse.json({ success: true, message: "Order updated successfully", order: updatedOrder }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "KITCHEN", "POS"] }
+);
+
+export const DELETE = createDeleteRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid order ID");
+    }
+
     const dbClient = await clientPromise;
     const db = dbClient.db();
-
-    const orderId = params.id;
-
-    // Validate the order ID
-    if (!ObjectId.isValid(orderId)) {
-      return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
-    }
-
-    // Delete the order from the database
-    const result = await db
-      .collection("orders")
-      .deleteOne({ _id: new ObjectId(orderId) });
+    const result = await db.collection("orders").deleteOne({ _id: new ObjectId(id) });
 
     if (result.deletedCount === 0) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      throw new NotFoundError("Order not found");
     }
 
-    // Return success response
-    return NextResponse.json(
-      { success: true, message: "Order deleted successfully" },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error("Error deleting order:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    );
-  }
-}
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  try {
-    const dbClient = await clientPromise;
-    const db = dbClient.db();
-    const ordersCollection = db.collection("orders");
+    logger.info("Order deleted", "DELETE /api/order/[id]", {
+      orderId: id,
+      userId: session?.user?.id,
+    });
 
-    if (!ObjectId.isValid(params.id)) {
-      return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
+    return NextResponse.json({ success: true, message: "Order deleted successfully" }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN"] }
+);
+
+export const PATCH = createApiRoute(
+  async (req: NextRequest, session, params: Promise<{ id: string }>) => {
+    const { id } = await params;
+
+    if (!validateObjectId(id)) {
+      throw new ValidationError("Invalid order ID");
     }
 
     const { status } = await req.json();
 
     if (!Array.isArray(OrderStatus.options) || !OrderStatus.options.includes(status)) {
-      return NextResponse.json({ error: "Invalid order status" }, { status: 400 });
+      throw new ValidationError("Invalid order status");
     }
 
-    // Update the order
+    const dbClient = await clientPromise;
+    const db = dbClient.db();
+    const ordersCollection = db.collection("orders");
+
     const updateResult = await ordersCollection.updateOne(
-      { _id: new ObjectId(params.id) },
+      { _id: new ObjectId(id) },
       { $set: { status, updatedAt: new Date() } }
     );
 
     if (updateResult.matchedCount === 0) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      throw new NotFoundError("Order not found");
     }
 
-    // Fetch the updated order
-    const updatedOrder = await ordersCollection.findOne({ _id: new ObjectId(params.id) });
+    const updatedOrder = await ordersCollection.findOne({ _id: new ObjectId(id) });
+
+    logger.info("Order status updated", "PATCH /api/order/[id]", {
+      orderId: id,
+      status,
+      userId: session?.user?.id,
+    });
+
 
     return NextResponse.json({ message: "Order status updated", order: updatedOrder }, { status: 200 });
-
-  } catch (error) {
-    console.error("Error updating order:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
-  }
-}
+  },
+  { method: "PATCH", allowedRoles: ["ADMIN", "KITCHEN", "POS"] }
+);

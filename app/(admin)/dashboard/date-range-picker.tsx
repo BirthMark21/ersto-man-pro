@@ -25,11 +25,24 @@ export function DateRangePicker({
     to,
   })
 
+  // Use ref to store the latest onSelect callback to avoid dependency issues
+  const onSelectRef = React.useRef(onSelect)
   React.useEffect(() => {
-    if (date?.from && date?.to) {
-      onSelect({ from: date.from, to: date.to })
+    onSelectRef.current = onSelect
+  }, [onSelect])
+
+  // Sync internal state with props when they change externally
+  React.useEffect(() => {
+    setDate({ from, to })
+  }, [from, to])
+
+  // Handle date selection - only call onSelect when user actually selects a complete range
+  const handleSelect = React.useCallback((range: DateRange | undefined) => {
+    setDate(range)
+    if (range?.from && range?.to) {
+      onSelectRef.current({ from: range.from, to: range.to })
     }
-  }, [date, onSelect])
+  }, [])
 
   return (
     <div className={cn("grid gap-2", className)}>
@@ -60,7 +73,7 @@ export function DateRangePicker({
             mode="range"
             defaultMonth={date?.from}
             selected={date}
-            onSelect={setDate}
+            onSelect={handleSelect}
             numberOfMonths={2}
           />
         </PopoverContent>

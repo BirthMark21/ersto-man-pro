@@ -1,42 +1,78 @@
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { StockSchema } from "@/models/Stock";
-import { ObjectId } from "mongodb";
-import { createResponse } from "@/lib/utils";
+import { createGetRoute, createPostRoute } from "@/lib/api-wrapper";
+import { validateAndSanitize } from "@/lib/validation";
+import { ValidationError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-// ✅ GET all stocks
-export async function GET(req: NextRequest) {
-  try {
+export const GET = createGetRoute(
+  async (req: NextRequest) => {
     const client = await clientPromise;
     const db = client.db();
-    const stocks = await db.collection("stocks").find().toArray();
+    
+    const { searchParams } = new URL(req.url);
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "50");
+    const skip = (page - 1) * limit;
+    
+    const stocks = await db
+      .collection("stocks")
+      .find()
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+    
+    const total = await db.collection("stocks").countDocuments();
 
-    return createResponse(200, true, "Stocks retrieved successfully", stocks);
-  } catch (error) {
-    console.error("GET /stock Error:", error);
-    return createResponse(500, false, "Internal Server Error", null);
+    return NextResponse.json({
+      success: true,
+      message: "Stocks retrieved successfully",
+      data: stocks,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    }, { status: 200 });
   }
-}
+);
 
-// ✅ POST: Add new stock
-export async function POST(req: NextRequest) {
-  try {
+export const POST = createPostRoute(
+  async (req: NextRequest, session) => {
     const body = await req.json();
-    const parsedData = StockSchema.parse(body);
-    parsedData.createdAt = new Date();
-    parsedData.updatedAt = new Date();
+    
+    // Validate and sanitize
+    const validationResult = validateAndSanitize(StockSchema, body);
+    if (!validationResult.success) {
+      throw new ValidationError("Invalid stock data", validationResult.errors);
+    }
+    
+    const parsedData = {
+      ...validationResult.data,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
 
     const client = await clientPromise;
     const db = client.db();
     const result = await db.collection("stocks").insertOne(parsedData);
 
     if (!result.acknowledged) {
-      return createResponse(500, false, "Failed to insert stock", null);
+      throw new ValidationError("Failed to insert stock");
     }
 
-    return createResponse(201, true, "Stock added successfully", { id: result.insertedId });
-  } catch (error) {
-    console.error("POST /stock Error:", error);
-    return createResponse(400, false, "Invalid request data", error instanceof Error ? error.message : null);
-  }
-}
+    logger.info("Stock created", "POST /api/stock", {
+      stockId: result.insertedId,
+      userId: session?.user?.id,
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Stock added successfully",
+      data: { id: result.insertedId },
+    }, { status: 201 });
+  },
+  { allowedRoles: ["ADMIN", "STOCK_MANAGER", "FINANCE"] }
+);

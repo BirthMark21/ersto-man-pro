@@ -2,43 +2,70 @@ import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { BlogSchema } from "@/models/Blogs";
 import { uploadImage } from "@/utils/uploadImages";
-import { ObjectId } from "mongodb";
+import { createGetRoute, createPostRoute } from "@/lib/api-wrapper";
+import { validateAndSanitize } from "@/lib/validation";
+import { ValidationError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-// Get all blogs
-export async function GET(req: NextRequest) {
-  try {
+export const GET = createGetRoute(
+  async (req: NextRequest) => {
     const client = await clientPromise;
     const db = client.db();
-    const blogs = await db.collection("blogs").find().toArray();
     
-    return NextResponse.json({ success: true, data: blogs }, { status: 200 });
-  } catch (error) {
-    return NextResponse.json({ success: false, message: "Failed to fetch blogs", error }, { status: 500 });
-  }
-}
+    const { searchParams } = new URL(req.url);
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "50");
+    const skip = (page - 1) * limit;
+    
+    const blogs = await db
+      .collection("blogs")
+      .find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+    
+    const total = await db.collection("blogs").countDocuments();
+    
+    return NextResponse.json({
+      success: true,
+      data: blogs,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    }, { status: 200 });
+  },
+  { requireAuth: false } // Public route
+);
 
-// Create a new blog (with image upload)
-export async function POST(req: NextRequest) {
-  try {
+export const POST = createPostRoute(
+  async (req: NextRequest, session) => {
     const body = await req.json();
     let { title, content, category, tags, imageBase64, publishedAt, isActive } = body;
 
     // Validate input using Zod schema
-    const parsed = BlogSchema.omit({ Image: true }).safeParse({ title, content, category, tags, publishedAt, isActive });
-    if (!parsed.success) {
-      return NextResponse.json({ success: false, errors: parsed.error.format() }, { status: 400 });
+    const validationResult = validateAndSanitize(
+      BlogSchema.omit({ Image: true }),
+      { title, content, category, tags, publishedAt, isActive }
+    );
+    
+    if (!validationResult.success) {
+      throw new ValidationError("Invalid blog data", validationResult.errors);
     }
 
     // Upload image if provided
     let imageUrl: string | undefined;
-    if (imageBase64) {
+    if (imageBase64 && typeof imageBase64 === 'string') {
       imageUrl = await uploadImage(imageBase64);
     }
 
     const client = await clientPromise;
     const db = client.db();
     const newBlog = {
-      ...parsed.data,
+      ...validationResult.data,
       Image: imageUrl,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -46,9 +73,12 @@ export async function POST(req: NextRequest) {
     
     const result = await db.collection("blogs").insertOne(newBlog);
 
+    logger.info("Blog created", "POST /api/blog", {
+      blogId: result.insertedId,
+      userId: session?.user?.id,
+    });
+
     return NextResponse.json({ success: true, data: { _id: result.insertedId, ...newBlog } }, { status: 201 });
-  } catch (error) {
-    console.error("Error creating blog:", error);
-    return NextResponse.json({ success: false, message: "Failed to create blog", error }, { status: 500 });
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);

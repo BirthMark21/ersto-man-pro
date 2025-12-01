@@ -1,57 +1,70 @@
 import { NextRequest, NextResponse } from "next/server";
-import mongoose from "mongoose";
 import clientPromise from "@/lib/mongodb";
-import Content from "@/models/Content";
+import { createGetRoute, createPostRoute } from "@/lib/api-wrapper";
+import { ValidationError } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
-export async function GET(req: NextRequest) {
-    try {
-      const client = await clientPromise;
-      const db = client.db();
-      const contentCollection = db.collection("contents");
-  
-      const { searchParams } = new URL(req.url);
-      const limit = Number.parseInt(searchParams.get("limit") || "10");
-      const page = Number.parseInt(searchParams.get("page") || "1");
-      const skip = (page - 1) * limit;
-  
-      const contents = await contentCollection.find().skip(skip).limit(limit).toArray();
-      const total = await contentCollection.countDocuments();
-  
-      return NextResponse.json({
-        success: true,
-        data: contents,
-        pagination: {
-          total,
-          page,
-          limit,
-          pages: Math.ceil(total / limit),
-        },
-      });
-    } catch (error) {
-      console.error("Error fetching content:", error);
-      return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
-    }
-  }
+export const GET = createGetRoute(
+  async (req: NextRequest) => {
+    const client = await clientPromise;
+    const db = client.db();
+    const contentCollection = db.collection("contents");
 
+    const { searchParams } = new URL(req.url);
+    const limit = Number.parseInt(searchParams.get("limit") || "10");
+    const page = Number.parseInt(searchParams.get("page") || "1");
+    const skip = (page - 1) * limit;
 
+    const contents = await contentCollection
+      .find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .toArray();
+    
+    const total = await contentCollection.countDocuments();
 
+    return NextResponse.json({
+      success: true,
+      data: contents,
+      pagination: {
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit),
+      },
+    }, { status: 200 });
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);
 
-export async function POST(req: NextRequest) {
-  try {
+export const POST = createPostRoute(
+  async (req: NextRequest, session) => {
     const client = await clientPromise;
     const db = client.db();
     const contentCollection = db.collection("contents");
 
     const contentData = await req.json();
     
-    // Ensure that `scheduleTime` is properly parsed as a Date object
-    contentData.scheduleTime = new Date(contentData.scheduleTime);
+    if (!contentData.scheduleTime) {
+      throw new ValidationError("scheduleTime is required");
+    }
 
-    const result = await contentCollection.insertOne(contentData);
+    const newContent = {
+      ...contentData,
+      scheduleTime: new Date(contentData.scheduleTime),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const result = await contentCollection.insertOne(newContent);
+
+    logger.info("Content created", "POST /api/contents", {
+      contentId: result.insertedId,
+      userId: session?.user?.id,
+    });
 
     return NextResponse.json({ success: true, id: result.insertedId }, { status: 201 });
-  } catch (error) {
-    console.error("Error creating content:", error);
-    return NextResponse.json({ success: false, error: (error as Error).message }, { status: 500 });
-  }
-}
+  },
+  { allowedRoles: ["ADMIN", "MARKETING"] }
+);
