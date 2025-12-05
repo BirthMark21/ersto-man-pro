@@ -17,6 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useSession } from "next-auth/react"
 import toast from "react-hot-toast"
+import { useLocale } from "@/lib/locale-context"
 
 interface Category {
   _id: string
@@ -51,6 +52,9 @@ interface CartItem extends Item {
 }
 
 export default function ItemMenu() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
+
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<Item[]>([])
   const [filteredItems, setFilteredItems] = useState<Item[]>([])
@@ -137,7 +141,7 @@ export default function ItemMenu() {
 
   const addToCart = (item: Item) => {
     if (!session) {
-      toast.error("Please login or signup to add items to cart")
+      toast.error(L("Please login or signup to add items to cart", "እቃዎችን ወደ ጋሪ ለማከል እባክዎን ይግቡ ወይም ይመዝገቡ።"))
       return
     }
     setCart((prev) => {
@@ -149,7 +153,7 @@ export default function ItemMenu() {
       }
       return [...prev, { ...item, quantity: 1 }]
     })
-    toast.success(`Added ${item.name} to cart`, {
+    toast.success(L(`Added ${item.name} to cart`, `${item.name} ወደ ጋሪ ታክሏል።`), {
       style: {
         fontFamily: 'Times New Roman, serif',
       }
@@ -158,7 +162,7 @@ export default function ItemMenu() {
 
   const removeFromCart = (itemId: string) => {
     setCart((prev) => prev.filter((item) => item._id !== itemId))
-    toast.success("Item removed from cart", {
+    toast.success(L("Item removed from cart", "እቃው ከጋሪው ተወግዷል።"), {
       style: {
         fontFamily: 'Times New Roman, serif',
       }
@@ -431,10 +435,10 @@ export default function ItemMenu() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
             <div>
               <h1 className="text-5xl md:text-6xl font-bold mb-3 bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 dark:from-gray-100 dark:via-gray-200 dark:to-gray-100 bg-clip-text text-transparent font-serif tracking-tight">
-                Our Menu
+                {L("Our Menu", "የእኛ ምናሌ")}
               </h1>
               <p className="text-lg text-gray-600 dark:text-gray-400 font-serif italic">
-                Discover our exquisite selection of culinary delights
+                {L("Discover our exquisite selection of culinary delights", "ውብ እና ጣፋጭ ምግቦቻችንን ያግኙ።")}
               </p>
             </div>
             <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
@@ -444,7 +448,7 @@ export default function ItemMenu() {
                     className="relative bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 shadow-lg hover:shadow-xl transition-all duration-300 font-serif font-semibold text-base px-6 py-6"
                   >
                     <ShoppingCart className="w-5 h-5 mr-2" />
-                    Shopping Cart
+                    {L("Shopping Cart", "የግዢ ጋሪ")}
                     {cart.length > 0 && (
                       <motion.span
                         initial={{ scale: 0 }}
@@ -459,14 +463,20 @@ export default function ItemMenu() {
               </SheetTrigger>
               <SheetContent className="w-full sm:max-w-md font-serif" {...({} as any)}>
                 <SheetHeader className="border-b pb-4 mb-4">
-                  <SheetTitle className="text-2xl font-bold font-serif">Shopping Cart</SheetTitle>
+                  <SheetTitle className="text-2xl font-bold font-serif">
+                    {L("Shopping Cart", "የግዢ ጋሪ")}
+                  </SheetTitle>
                 </SheetHeader>
                 <div className="mt-6 flex flex-col h-[calc(100vh-120px)]">
                   {cart.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center">
                       <ShoppingCart className="w-20 h-20 text-gray-300 dark:text-gray-700 mb-4" />
-                      <p className="text-gray-500 dark:text-gray-400 text-lg font-serif">Your cart is empty</p>
-                      <p className="text-gray-400 dark:text-gray-500 text-sm font-serif mt-2">Add items to get started</p>
+                      <p className="text-gray-500 dark:text-gray-400 text-lg font-serif">
+                        {L("Your cart is empty", "ጋሪዎ ባዶ ነው።")}
+                      </p>
+                      <p className="text-gray-400 dark:text-gray-500 text-sm font-serif mt-2">
+                        {L("Add items to get started", "ለመጀመር እቃዎችን ወደ ጋሪዎ ያክሉ።")}
+                      </p>
                     </div>
                   ) : (
                     <>

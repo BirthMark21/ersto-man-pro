@@ -15,28 +15,50 @@ export interface TransactionOptions {
 
 /**
  * Execute a function within a MongoDB transaction
+ * Falls back to non-transactional execution if transactions are not supported (standalone MongoDB)
  */
 export async function withTransaction<T>(
-  operation: (session: ClientSession, db: Db) => Promise<T>,
+  operation: (session: ClientSession | null, db: Db) => Promise<T>,
   options?: TransactionOptions
 ): Promise<T> {
   const client = await clientPromise;
+  const db = client.db();
   const session = client.startSession();
   
   try {
     let result: T;
     
-    await session.withTransaction(async () => {
-      const db = client.db();
-      result = await operation(session, db);
-    }, {
+    const transactionOptions: any = {
       readConcern: { level: options?.readConcern || 'majority' },
-      writeConcern: { w: options?.writeConcern?.w || 'majority', ...options?.writeConcern },
       readPreference: options?.readPreference || 'primary',
-    });
+    };
+    
+    if (options?.writeConcern) {
+      transactionOptions.writeConcern = options.writeConcern;
+    } else {
+      transactionOptions.writeConcern = { w: 'majority' };
+    }
+    
+    await session.withTransaction(async () => {
+      result = await operation(session, db);
+    }, transactionOptions);
     
     return result!;
-  } catch (error) {
+  } catch (error: any) {
+    // If transaction error is about replica set/mongos requirement, fall back to non-transactional
+    if (error?.code === 20 || error?.codeName === 'IllegalOperation' || 
+        (error?.message && (
+          error.message.includes('replica set') || 
+          error.message.includes('mongos') ||
+          error.message.includes('Transaction numbers are only allowed')
+        ))) {
+      logger.warn('MongoDB transactions not supported (standalone instance). Falling back to non-transactional execution.', 'withTransaction');
+      await session.endSession();
+      // Retry without transaction
+      return await operation(null, db);
+    }
+    
+    // For other errors, log and re-throw
     logger.error('Transaction failed', 'withTransaction', error instanceof Error ? error : new Error(String(error)));
     throw error;
   } finally {
@@ -48,7 +70,7 @@ export async function withTransaction<T>(
  * Execute multiple operations atomically
  */
 export async function executeAtomicOperations<T>(
-  operations: Array<(session: ClientSession, db: Db) => Promise<void>>,
+  operations: Array<(session: ClientSession | null, db: Db) => Promise<void>>,
   options?: TransactionOptions
 ): Promise<void> {
   await withTransaction(async (session, db) => {

@@ -210,7 +210,7 @@ export default function SignupPage() {
                       value={formData.name}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white",
                         errors.name ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required
@@ -250,7 +250,7 @@ export default function SignupPage() {
                       value={formData.email}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white",
                         errors.email ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required
@@ -290,7 +290,7 @@ export default function SignupPage() {
                       value={formData.phoneNumber}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white",
                         errors.phoneNumber ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required
@@ -330,7 +330,7 @@ export default function SignupPage() {
                       value={formData.password}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white",
                         errors.password ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required

@@ -26,6 +26,7 @@ import {
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { CalendarIcon, Plus, Edit, Trash2, RefreshCw, CheckCircle, XCircle } from "lucide-react"
+import { useLocale } from "@/lib/locale-context"
 
 type ReservationStatus = "PENDING" | "CONFIRMED" | "SEATED" | "COMPLETED" | "CANCELLED" | "NO_SHOW"
 
@@ -52,16 +53,18 @@ const statusColors: Record<ReservationStatus, string> = {
   NO_SHOW: "bg-orange-500",
 }
 
-const statusLabels: Record<ReservationStatus, string> = {
-  PENDING: "Pending",
-  CONFIRMED: "Confirmed",
-  SEATED: "Seated",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-  NO_SHOW: "No Show",
-}
-
 export default function ReservationsPage() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
+
+  const statusLabels: Record<ReservationStatus, string> = {
+    PENDING: L("Pending", "በመጠባበቅ ላይ"),
+    CONFIRMED: L("Confirmed", "ቦታ ተረጋገጠ"),
+    SEATED: L("Seated", "ተቀምጧል"),
+    COMPLETED: L("Completed", "ቦታ ማስያዝ ተጠናቋል"),
+    CANCELLED: L("Cancelled", "ቦታ ማስያዝ ተሰርዟል"),
+    NO_SHOW: L("No Show", "ደንበኛው አልተገኘም"),
+  }
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [tables, setTables] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -93,7 +96,7 @@ export default function ReservationsPage() {
         setReservations(data.data)
       }
     } catch (error) {
-      toast.error("Failed to fetch reservations")
+      toast.error(L("Failed to fetch reservations", "ቀረፃዎችን ማመጣት አልተሳካም።"))
     } finally {
       setLoading(false)
     }
@@ -131,12 +134,12 @@ export default function ReservationsPage() {
         })
         const data = await response.json()
         if (data.success) {
-          toast.success("Reservation updated successfully")
+          toast.success(L("Reservation updated successfully", "ቀረፃው በተሳካ ሁኔታ ተዘምኗል።"))
           setIsDialogOpen(false)
           resetForm()
           fetchReservations()
         } else {
-          toast.error(data.message || "Failed to update reservation")
+          toast.error(data.message || L("Failed to update reservation", "ቀረፃውን ማዘመን አልተሳካም።"))
         }
       } else {
         const response = await fetch("/api/reservation", {
@@ -146,16 +149,16 @@ export default function ReservationsPage() {
         })
         const data = await response.json()
         if (data.success) {
-          toast.success("Reservation created successfully")
+          toast.success(L("Reservation created successfully", "ቀረፃው በተሳካ ሁኔታ ተፈጥሯል።"))
           setIsDialogOpen(false)
           resetForm()
           fetchReservations()
         } else {
-          toast.error(data.message || "Failed to create reservation")
+          toast.error(data.message || L("Failed to create reservation", "ቀረፃን መፍጠር አልተሳካም።"))
         }
       }
     } catch (error) {
-      toast.error("An error occurred")
+      toast.error(L("An error occurred", "ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -197,13 +200,13 @@ export default function ReservationsPage() {
       })
       const data = await response.json()
       if (data.success) {
-        toast.success("Reservation status updated")
+        toast.success(L("Reservation status updated", "የቀረፃው ሁኔታ ተዘምኗል።"))
         fetchReservations()
       } else {
-        toast.error(data.message || "Failed to update status")
+        toast.error(data.message || L("Failed to update status", "ሁኔታን ማዘመን አልተሳካም።"))
       }
     } catch (error) {
-      toast.error("An error occurred")
+      toast.error(L("An error occurred", "ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -211,26 +214,38 @@ export default function ReservationsPage() {
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-white">Reservations</h1>
-          <p className="text-white/80 mt-1">Manage restaurant reservations</p>
+          <h1 className="text-3xl font-bold text-white">
+            {L("Reservations", "ቦታ ማስያዝ")}
+          </h1>
+          <p className="text-white/80 mt-1">
+            {L("Manage restaurant reservations", "የሬስቶራንት ቦታ ማስያዝን ያስተዳድሩ")}
+          </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={resetForm} className="bg-primary hover:bg-primary/90">
               <Plus className="mr-2 h-4 w-4" />
-              New Reservation
+              {L("New Reservation", "አዲስ ቦታ ማስያዝ")}
             </Button>
           </DialogTrigger>
           <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{editingReservation ? "Edit Reservation" : "New Reservation"}</DialogTitle>
+              <DialogTitle>
+                {editingReservation
+                  ? L("Edit Reservation", "ቦታ ማስያዝን ያርትዑ")
+                  : L("New Reservation", "አዲስ ቦታ ማስያዝ")}
+              </DialogTitle>
               <DialogDescription className="text-white/80">
-                {editingReservation ? "Update reservation details" : "Create a new reservation"}
+                {editingReservation
+                  ? L("Update reservation details", "የቦታ ማስያዝ ዝርዝር ያዘምኑ")
+                  : L("Create a new reservation", "አዲስ ቦታ ማስያዝ ይፍጠሩ")}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-white font-bold">Customer Name *</label>
+                <label className="text-white font-bold">
+                  {L("Customer Name *", "የደንበኛ ስም *")}
+                </label>
                 <Input
                   value={formData.customerName}
                   onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
@@ -239,7 +254,9 @@ export default function ReservationsPage() {
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Customer Phone *</label>
+                <label className="text-white font-bold">
+                  {L("Customer Phone *", "የደንበኛ ስልክ *")}
+                </label>
                 <Input
                   value={formData.customerPhone}
                   onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
@@ -248,7 +265,9 @@ export default function ReservationsPage() {
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Customer Email</label>
+                <label className="text-white font-bold">
+                  {L("Customer Email", "የደንበኛ ኢሜይል")}
+                </label>
                 <Input
                   type="email"
                   value={formData.customerEmail}
@@ -257,23 +276,30 @@ export default function ReservationsPage() {
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Table Number *</label>
+                <label className="text-white font-bold">
+                  {L("Table Number *", "የጠረጴዛ ቁጥር *")}
+                </label>
                 <select
                   value={formData.tableNumber}
                   onChange={(e) => setFormData({ ...formData, tableNumber: e.target.value })}
                   required
                   className="mt-1 w-full p-2 rounded-md bg-[#932b9e] border-[#662b9e] text-white border-2"
                 >
-                  <option value="">Select a table</option>
+                  <option value="">
+                    {L("Select a table", "ጠረጴዛ ይምረጡ")}
+                  </option>
                   {tables.map((table) => (
                     <option key={table._id} value={table.tableNumber}>
-                      Table {table.tableNumber} ({table.capacity} seats)
+                      {L("Table", "ጠረጴዛ")} {table.tableNumber} ({table.capacity}{" "}
+                      {L("seats", "መቀመጫዎች")})
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-white font-bold">Reservation Date *</label>
+                <label className="text-white font-bold">
+                  {L("Reservation Date *", "የቀረፃ ቀን *")}
+                </label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -295,7 +321,9 @@ export default function ReservationsPage() {
                 </Popover>
               </div>
               <div>
-                <label className="text-white font-bold">Reservation Time *</label>
+                <label className="text-white font-bold">
+                  {L("Reservation Time *", "የቀረፃ ሰዓት *")}
+                </label>
                 <Input
                   type="time"
                   value={formData.reservationTime}
@@ -305,7 +333,9 @@ export default function ReservationsPage() {
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Number of Guests *</label>
+                <label className="text-white font-bold">
+                  {L("Number of Guests *", "የእንግዶች ብዛት *")}
+                </label>
                 <Input
                   type="number"
                   value={formData.numberOfGuests}
@@ -319,12 +349,14 @@ export default function ReservationsPage() {
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Special Requests</label>
+                <label className="text-white font-bold">
+                  {L("Special Requests", "ልዩ መረጃዎች / ጥያቄዎች")}
+                </label>
                 <textarea
                   value={formData.specialRequests}
                   onChange={(e) => setFormData({ ...formData, specialRequests: e.target.value })}
                   className="mt-1 w-full p-2 rounded-md bg-background text-white border min-h-[100px]"
-                  placeholder="Dietary restrictions, preferences, etc."
+                  placeholder={L("Dietary restrictions, preferences, etc.", "የምግብ ገደቦች፣ ልዩ ፍላጎቶች ወዘተ")}
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -336,10 +368,10 @@ export default function ReservationsPage() {
                     resetForm()
                   }}
                 >
-                  Cancel
+                  {L("Cancel", "ተወው")}
                 </Button>
                 <Button type="submit" className="bg-primary hover:bg-primary/90">
-                  {editingReservation ? "Update" : "Create"}
+                  {editingReservation ? L("Update", "ያዘምኑ") : L("Create", "ይፍጠሩ")}
                 </Button>
               </div>
             </form>
@@ -366,34 +398,38 @@ export default function ReservationsPage() {
         </Popover>
         <Button variant="outline" onClick={fetchReservations} disabled={loading}>
           <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          {L("Refresh", "እንደገና ይጫኑ")}
         </Button>
       </div>
 
       {loading ? (
-        <div className="text-white">Loading reservations...</div>
+        <div className="text-white">
+          {L("Loading reservations...", "ቀረፃዎችን በመጫን ላይ...")}
+        </div>
       ) : (
         <Card className="bg-card text-white">
           <CardHeader>
-            <CardTitle>Reservations for {format(selectedDate, "PPP")} ({reservations.length})</CardTitle>
+            <CardTitle>
+              {L("Reservations for", "ቦታ ማስያዝ ለ")} {format(selectedDate, "PPP")} ({reservations.length})
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Table</TableHead>
-                  <TableHead>Guests</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{L("Time", "ሰዓት")}</TableHead>
+                  <TableHead>{L("Customer", "ደንበኛ")}</TableHead>
+                  <TableHead>{L("Table", "ጠረጴዛ")}</TableHead>
+                  <TableHead>{L("Guests", "እንግዶች")}</TableHead>
+                  <TableHead>{L("Status", "ሁኔታ")}</TableHead>
+                  <TableHead>{L("Actions", "ተግባራት")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {reservations.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-white/80">
-                      No reservations for this date
+                      <TableCell colSpan={6} className="text-center py-8 text-white/80">
+                      {L("No reservations for this date", "ለዚህ ቀን ምንም ቦታ ማስያዝ የለም።")}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -406,7 +442,9 @@ export default function ReservationsPage() {
                           <div className="text-sm text-white/80">{reservation.customerPhone}</div>
                         </div>
                       </TableCell>
-                      <TableCell className="font-bold">Table {reservation.tableNumber}</TableCell>
+                      <TableCell className="font-bold">
+                        {L("Table", "ጠረጴዛ")} {reservation.tableNumber}
+                      </TableCell>
                       <TableCell>{reservation.numberOfGuests}</TableCell>
                       <TableCell>
                         <Badge className={`${statusColors[reservation.status]} text-white`}>
@@ -430,7 +468,7 @@ export default function ReservationsPage() {
                               size="sm"
                               onClick={() => handleStatusUpdate(reservation._id, "SEATED")}
                             >
-                              Seat
+                              {L("Seat", "አቀምጥ")}
                             </Button>
                           )}
                           <Button

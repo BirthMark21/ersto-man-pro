@@ -1375,7 +1375,7 @@ export default function ItemCategoryPage() {
                               id="name"
                               value={newCategory.name}
                               onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-                              className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                              className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                               placeholder="Enter category name"
                             />
                           </div>
@@ -1388,7 +1388,7 @@ export default function ItemCategoryPage() {
                               id="description"
                               value={newCategory.description}
                               onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
-                              className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70 resize-none h-24"
+                              className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white resize-none h-24"
                               placeholder="Enter category description"
                             />
                           </div>
@@ -1878,7 +1878,7 @@ export default function ItemCategoryPage() {
                       id="edit-name"
                       value={currentCategory.name}
                       onChange={(e) => setCurrentCategory({ ...currentCategory, name: e.target.value })}
-                      className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                      className="mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                     />
                   </div>
                   
@@ -1888,7 +1888,7 @@ export default function ItemCategoryPage() {
                       id="edit-description"
                       value={currentCategory.description}
                       onChange={(e) => setCurrentCategory({ ...currentCategory, description: e.target.value })}
-                      className="min-h-24 mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                      className="min-h-24 mt-1.5 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                     />
                   </div>
                   

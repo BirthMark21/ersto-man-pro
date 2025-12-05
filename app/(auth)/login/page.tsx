@@ -16,12 +16,13 @@ import { useTheme } from "next-themes";
 import { z } from "zod";
 
 const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  emailOrPhone: z.string().min(1, "Email or phone number is required"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 export default function LoginPage() {
-  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [formData, setFormData] = useState({ emailOrPhone: "", password: "" });
+  const [loginMethod, setLoginMethod] = useState<"email" | "phone">("email");
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -32,11 +33,17 @@ export default function LoginPage() {
   const { theme } = useTheme();
 
   useEffect(() => {
-    // Load saved email immediately (no async needed)
-    const savedEmail = localStorage.getItem("rememberedEmail");
-    if (savedEmail) {
-      setFormData(prev => ({ ...prev, email: savedEmail }));
+    // Load saved email/phone immediately (no async needed)
+    const savedEmailOrPhone = localStorage.getItem("rememberedEmailOrPhone");
+    if (savedEmailOrPhone) {
+      setFormData(prev => ({ ...prev, emailOrPhone: savedEmailOrPhone }));
       setRememberMe(true);
+      // Detect if it's email or phone
+      if (savedEmailOrPhone.includes("@")) {
+        setLoginMethod("email");
+      } else {
+        setLoginMethod("phone");
+      }
     }
 
     // Check auth in background - don't block page render
@@ -104,8 +111,9 @@ export default function LoginPage() {
     try {
       const result = await signIn("credentials", {
         redirect: false,
-        email: formData.email,
+        emailOrPhone: formData.emailOrPhone,
         password: formData.password,
+        loginMethod: loginMethod,
       });
 
       if (result?.error) {
@@ -131,9 +139,9 @@ export default function LoginPage() {
         });
       } else {
         if (rememberMe) {
-          localStorage.setItem("rememberedEmail", formData.email);
+          localStorage.setItem("rememberedEmailOrPhone", formData.emailOrPhone);
         } else {
-          localStorage.removeItem("rememberedEmail");
+          localStorage.removeItem("rememberedEmailOrPhone");
         }
 
         toast.success("Welcome back! Redirecting...", {
@@ -214,23 +222,60 @@ export default function LoginPage() {
                 </motion.div>
 
                 <motion.div variants={itemVariants} className="space-y-2">
-                  <Label htmlFor="email" className="text-white">Email</Label>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Label className="text-white">Login with:</Label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLoginMethod("email");
+                          setFormData(prev => ({ ...prev, emailOrPhone: "" }));
+                        }}
+                        className={cn(
+                          "px-3 py-1 text-sm rounded",
+                          loginMethod === "email"
+                            ? "bg-white text-[#932b9e] font-semibold"
+                            : "bg-[#662b9e] text-white border border-[#932b9e]"
+                        )}
+                      >
+                        Email
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLoginMethod("phone");
+                          setFormData(prev => ({ ...prev, emailOrPhone: "" }));
+                        }}
+                        className={cn(
+                          "px-3 py-1 text-sm rounded",
+                          loginMethod === "phone"
+                            ? "bg-white text-[#932b9e] font-semibold"
+                            : "bg-[#662b9e] text-white border border-[#932b9e]"
+                        )}
+                      >
+                        Phone
+                      </button>
+                    </div>
+                  </div>
+                  <Label htmlFor="emailOrPhone" className="text-white">
+                    {loginMethod === "email" ? "Email" : "Phone Number"}
+                  </Label>
                   <div className="relative">
                     <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      placeholder="m@example.com"
-                      value={formData.email}
+                      id="emailOrPhone"
+                      name="emailOrPhone"
+                      type={loginMethod === "email" ? "email" : "tel"}
+                      placeholder={loginMethod === "email" ? "m@example.com" : "+251 91 234 5678"}
+                      value={formData.emailOrPhone}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
-                        errors.email ? "border-destructive focus:ring-destructive" : ""
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white",
+                        errors.emailOrPhone ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required
                     />
                     <AnimatePresence>
-                      {errors.email && (
+                      {errors.emailOrPhone && (
                         <motion.div
                           initial={{ opacity: 0, scale: 0.8 }}
                           animate={{ opacity: 1, scale: 1 }}
@@ -242,13 +287,13 @@ export default function LoginPage() {
                       )}
                     </AnimatePresence>
                   </div>
-                  {errors.email && (
+                  {errors.emailOrPhone && (
                     <motion.p
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="text-sm text-destructive mt-1"
                     >
-                      {errors.email}
+                      {errors.emailOrPhone}
                     </motion.p>
                   )}
                 </motion.div>
@@ -263,7 +308,7 @@ export default function LoginPage() {
                       value={formData.password}
                       onChange={handleInputChange}
                       className={cn(
-                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/60",
+                        "pr-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white",
                         errors.password ? "border-destructive focus:ring-destructive" : ""
                       )}
                       required

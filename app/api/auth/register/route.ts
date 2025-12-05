@@ -8,9 +8,9 @@ export async function POST(req: NextRequest) {
     const { name, email, password, phoneNumber } = body;
     
     // Validate required fields
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !phoneNumber) {
       return NextResponse.json(
-        { message: "Name, email, and password are required" },
+        { message: "Name, email, phone number, and password are required" },
         { status: 400 }
       );
     }
@@ -20,11 +20,14 @@ export async function POST(req: NextRequest) {
     const client = await clientPromise;
     const db = client.db();
 
-    // Check if user already exists
-    const existingUser = await db.collection("users").findOne({ email });
+
+    // Check if user already exists by email or phone
+    const existingUser = await db.collection("users").findOne({
+      $or: [{ email }, { phoneNumber }]
+    });
     if (existingUser) {
       return NextResponse.json(
-        { message: "User already exists" },
+        { message: "User with this email or phone number already exists" },
         { status: 400 }
       );
     }
@@ -34,7 +37,7 @@ export async function POST(req: NextRequest) {
       name,
       email,
       password: hashedPassword,
-      phoneNumber: phoneNumber || "",
+      phoneNumber: phoneNumber, // Phone number is now required
       role: "CUSTOMER", // Default role for all signups
       createdAt: new Date(),
       updatedAt: new Date(),

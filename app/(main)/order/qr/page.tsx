@@ -32,6 +32,7 @@ import {
 import Image from "next/image"
 import { NavBar } from "@/components/NavBar"
 import { useSession } from "next-auth/react"
+import { useLocale } from "@/lib/locale-context"
 
 // Disable static prerender for this page to avoid build-time CSR bailout issues
 export const dynamic = "force-dynamic"
@@ -56,6 +57,8 @@ function QROrderPageContent() {
   const searchParams = useSearchParams()
   const tableNumber = searchParams.get("table") || ""
   const { data: session } = useSession()
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
   
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
@@ -172,7 +175,7 @@ function QROrderPageContent() {
 
   const addToCart = (item: MenuItem) => {
     if (!session) {
-      toast.error("Please login or signup to add items to cart")
+      toast.error(L("Please login or signup to add items to cart", "እቃዎችን ወደ ጋሪ ለማከል እባክዎን ይግቡ ወይም ይመዝገቡ።"))
       return
     }
     setCart((prev) => {
@@ -189,7 +192,7 @@ function QROrderPageContent() {
     // Visual feedback
     setAddedItemId(item._id)
     setTimeout(() => setAddedItemId(null), 1000)
-    toast.success(`${item.name} added to cart! 🎉`, {
+    toast.success(L(`${item.name} added to cart! 🎉`, `${item.name} ወደ ጋሪ ታክሏል! 🎉`), {
       icon: '✅',
       duration: 2000,
     })
@@ -217,7 +220,7 @@ function QROrderPageContent() {
 
   const removeFromCart = (itemId: string) => {
     setCart((prev) => prev.filter((ci) => ci.item._id !== itemId))
-    toast.success("Item removed from cart")
+    toast.success(L("Item removed from cart", "እቃው ከጋሪው ተወግዷል።"))
   }
 
   const calculateSubtotal = () => {
@@ -234,18 +237,18 @@ function QROrderPageContent() {
 
   const handleSubmitOrder = async () => {
     if (!session) {
-      toast.error("Please login or signup to place an order")
+      toast.error(L("Please login or signup to place an order", "ትእዛዝ ለመስጠት እባክዎን ይግቡ ወይም ይመዝገቡ።"))
       return
     }
 
     if (cart.length === 0) {
-      toast.error("Your cart is empty")
+      toast.error(L("Your cart is empty", "ጋሪዎ ባዶ ነው።"))
       return
     }
 
     const currentTable = getCurrentTableNumber()
     if (!currentTable) {
-      toast.error("Table number is required")
+      toast.error(L("Table number is required", "የጠረጴዛ ቁጥር መሙላት ያስፈልጋል።"))
       return
     }
 
@@ -283,12 +286,12 @@ function QROrderPageContent() {
         setOrderNumber(data.orderNumber || data.orderId || 'ORDER-' + Date.now())
         setShowPaymentInfo(true)
         setCart([])
-        toast.success("Order placed successfully! Please check payment details.")
+        toast.success(L("Order placed successfully! Please check payment details.", "ትእዛዙ በተሳካ ሁኔታ ተቀብሏል! እባክዎን የክፍያ መረጃዎችን ያረጋግጡ።"))
       } else {
-        toast.error(data.message || data.error || "Failed to submit order")
+        toast.error(data.message || data.error || L("Failed to submit order", "ትእዛዙን መላክ አልተሳካም።"))
       }
     } catch (error) {
-      toast.error("An error occurred while submitting your order")
+      toast.error(L("An error occurred while submitting your order", "ትእዛዙን በመላክ ላይ ስህተት ተፈጥሯል።"))
     } finally {
       setSubmitting(false)
     }
@@ -296,7 +299,7 @@ function QROrderPageContent() {
 
   const handleManualOrderStart = async () => {
     if (!manualTableNumber.trim()) {
-      toast.error("Please enter a table number")
+      toast.error(L("Please enter a table number", "እባክዎን የጠረጴዛ ቁጥር ያስገቡ።"))
       return
     }
     // Close any open QR code popups and scanners when starting manual order
@@ -318,7 +321,7 @@ function QROrderPageContent() {
     const scannedInput = input?.value?.trim()
     
     if (!scannedInput) {
-      setScannerError("Please enter a QR code URL or table number")
+      setScannerError(L("Please enter a QR code URL or table number", "እባክዎን የQR ኮድ URL ወይም የጠረጴዛ ቁጥር ያስገቡ።"))
       return
     }
     
@@ -332,10 +335,10 @@ function QROrderPageContent() {
         // Navigate to the order page with table number
         window.location.href = `/order/qr?table=${encodeURIComponent(extractedTable)}`
       } else {
-        setScannerError("Invalid table number. Please enter a valid URL or table number.")
+        setScannerError(L("Invalid table number. Please enter a valid URL or table number.", "የተሳሳተ የጠረጴዛ ቁጥር ነው። እባክዎን ትክክለኛ አድራሻ ወይም ቁጥር ያስገቡ።"))
       }
     } catch (error) {
-      setScannerError("Error processing QR code. Please try again.")
+      setScannerError(L("Error processing QR code. Please try again.", "QR ኮዱን በመስራት ላይ ስህተት ተፈጥሯል። እባክዎን ደግመው ይሞክሩ።"))
       console.error("QR scan error:", error)
     }
   }
@@ -347,8 +350,12 @@ function QROrderPageContent() {
         <div className="container mx-auto p-6">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-6 sm:mb-8">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-2">Place Your Order</h1>
-              <p className="text-white/80 text-sm sm:text-base">Choose how you'd like to order</p>
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-2">
+                {L("Place Your Order", "ትእዛዞን ያስገቡ")}
+              </h1>
+              <p className="text-white/80 text-sm sm:text-base">
+                {L("Choose how you'd like to order", "ትእዛዝዎን ለመስጠት የሚመችዎትን መንገድ ይምረጡ")}
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
@@ -376,9 +383,14 @@ function QROrderPageContent() {
                       </div>
                     </div>
                   </div>
-                  <CardTitle className="text-xl sm:text-2xl mb-2 sm:mb-3 text-white">Scan QR Code</CardTitle>
+                  <CardTitle className="text-xl sm:text-2xl mb-2 sm:mb-3 text-white">
+                    {L("Scan QR Code", "QR ኮድ ይቃኙ")}
+                  </CardTitle>
                   <p className="text-white/80 text-sm sm:text-base mb-4 sm:mb-6">
-                    Scan the QR code on your table to automatically detect your table number and start ordering
+                    {L(
+                      "Scan the QR code on your table to automatically detect your table number and start ordering",
+                      "በጠረጴዛዎ ላይ ያለውን QR ኮድ በመቃኘት የጠረጴዛውን ቁጥር በራስ-ሰር ያስገቡ እና ትእዛዝ ይጀምሩ።",
+                    )}
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full">
                     <Button
@@ -392,14 +404,14 @@ function QROrderPageContent() {
                       className="flex-1 bg-transparent border-white/50 text-white hover:bg-white/10 h-11 sm:h-12 text-sm sm:text-base"
                     >
                       <QrCode className="h-4 w-4 mr-2" />
-                      View QR
+                      {L("View QR", "QR ይመልከቱ")}
                     </Button>
                     <Button
                       onClick={() => setShowQRScanner(true)}
                       className="flex-1 bg-primary hover:bg-primary/90 h-11 sm:h-12 text-sm sm:text-base"
                     >
                       <QrCode className="h-4 w-4 mr-2" />
-                      Scan QR
+                      {L("Scan QR", "QR ይቃኙ")}
                     </Button>
                   </div>
                 </CardContent>
@@ -409,22 +421,27 @@ function QROrderPageContent() {
               <Card className="bg-[#932b9e] border-2 border-[#662b9e] text-white hover:border-[#932b9e] transition-all">
                 <CardContent className="p-4 sm:p-6 md:p-8">
                   <ClipboardList className="h-16 w-16 sm:h-20 sm:w-20 mx-auto mb-4 text-white" />
-                  <CardTitle className="text-xl sm:text-2xl mb-3 text-center text-white">Walk-In Order</CardTitle>
+                  <CardTitle className="text-xl sm:text-2xl mb-3 text-center text-white">
+                    {L("Walk-In Order", "በቀጥታ ትእዛዝ")}
+                  </CardTitle>
                   <p className="text-white/80 text-sm sm:text-base mb-6 text-center">
-                    Enter your table number manually to browse the menu and place your order
+                    {L(
+                      "Enter your table number manually to browse the menu and place your order",
+                      "ምናሌውን ለማየትና ትእዛዝ ለመስጠት የጠረጴዛውን ቁጥር በእጅ ያስገቡ።",
+                    )}
                   </p>
                   <div className="space-y-4">
                     <div>
                       <Label htmlFor="tableInput" className="text-white mb-2 block text-sm sm:text-base">
-                        Table Number
+                        {L("Table Number", "የጠረጴዛ ቁጥር")}
                       </Label>
                       <Input
                         id="tableInput"
                         type="text"
-                        placeholder="Enter table number"
+                        placeholder={L("Enter table number", "የጠረጴዛ ቁጥር ያስገቡ")}
                         value={manualTableNumber}
                         onChange={(e) => setManualTableNumber(e.target.value)}
-                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/50 h-11 sm:h-12 text-sm sm:text-base"
+                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white h-11 sm:h-12 text-sm sm:text-base"
                         onKeyPress={(e) => {
                           if (e.key === "Enter") {
                             handleManualOrderStart()
@@ -438,7 +455,7 @@ function QROrderPageContent() {
                       disabled={!manualTableNumber.trim()}
                     >
                       <ClipboardList className="h-4 w-4 mr-2" />
-                      Start Ordering
+                      {L("Start Ordering", "ትእዛዝ ይጀምሩ")}
                     </Button>
                   </div>
                 </CardContent>
@@ -459,21 +476,26 @@ function QROrderPageContent() {
             {orderMode === "qr" && <QrCode className="h-7 w-7 text-white animate-pulse" />}
             {orderMode === "manual" && <ClipboardList className="h-7 w-7 text-white" />}
             <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              Order from Table {getCurrentTableNumber()}
+              {L("Order from Table", "ከጠረጴዛ")} {getCurrentTableNumber()}
             </h1>
           </div>
           <p className="text-white/90 text-base sm:text-lg mb-2">
-            {orderMode === "qr" 
-              ? "✨ Browse our delicious menu and place your order" 
-              : "✨ Walk-in order - Browse our menu and place your order"}
+            {orderMode === "qr"
+              ? L("✨ Browse our delicious menu and place your order", "✨ ጣፋጭ ምናሌን ያስሱ እና ትእዛዝዎን ያስገቡ")
+              : L(
+                  "✨ Walk-in order - Browse our menu and place your order",
+                  "✨ በቀጥታ ትእዛዝ - ምናሌውን ይመልከቱ እና ትእዛዝዎን ያስገቡ",
+                )}
           </p>
           {cart.length > 0 && (
             <Badge className="bg-green-500/20 text-green-300 border-green-500/50 px-3 py-1 text-sm">
-              {cart.length} item{cart.length !== 1 ? 's' : ''} in cart • ETB {calculateTotal().toFixed(2)}
+              {cart.length}{" "}
+              {L(cart.length === 1 ? "item" : "items", cart.length === 1 ? "እቃ" : "እቃዎች")}{" "}
+              {L("in cart", "በጋሪ ውስጥ")} • ETB {calculateTotal().toFixed(2)}
             </Badge>
           )}
           {orderMode === "manual" && (
-            <Button
+                <Button
               variant="outline"
               size="sm"
               onClick={() => {
@@ -493,7 +515,7 @@ function QROrderPageContent() {
             {loading ? (
               <div className="text-white text-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2" />
-                <p>Loading menu...</p>
+                <p>{L("Loading menu...", "ምናሌን በመጫን ላይ...")}</p>
               </div>
             ) : menuItems.length === 0 ? (
               <div className="text-white text-center py-12">
@@ -992,7 +1014,7 @@ function QROrderPageContent() {
                   id="qrInput"
                   type="text"
                   placeholder="Paste URL or enter table number"
-                  className="bg-[#932b9e] border-[#662b9e] text-white placeholder:text-white/50 h-11 sm:h-12 text-sm sm:text-base"
+                  className="bg-[#932b9e] border-[#662b9e] text-white placeholder:text-white h-11 sm:h-12 text-sm sm:text-base"
                   onKeyPress={(e) => {
                     if (e.key === "Enter") {
                       handleQRScan()

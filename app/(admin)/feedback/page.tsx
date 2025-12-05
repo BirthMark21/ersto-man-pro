@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Bar } from "react-chartjs-2"
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from "chart.js"
 import { Search, Plus, Edit, Trash2 } from "lucide-react"
+import { useLocale } from "@/lib/locale-context"
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 
@@ -56,6 +57,8 @@ interface Feedback {
 const ITEMS_PER_PAGE = 5
 
 export default function FeedbackManagement() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
   const [feedbackList, setFeedbackList] = useState<Feedback[]>([])
   const [filteredFeedback, setFilteredFeedback] = useState<Feedback[]>([])
   const [newFeedback, setNewFeedback] = useState<Partial<Feedback>>({
@@ -111,16 +114,16 @@ export default function FeedbackManagement() {
       })
       const data = await response.json()
       if (response.ok && data.success) {
-        toast.success("Feedback added successfully")
+        toast.success(L("Feedback added successfully", "አስተያየቱ በተሳካ ሁኔታ ታክሏል።"))
         fetchFeedback()
         setNewFeedback({ fullName: "", rating: 0, message: "", visibility: "PRIVATE" })
         setIsAddModalOpen(false)
       } else {
-        toast.error(data.message || "Failed to add feedback")
+        toast.error(data.message || L("Failed to add feedback", "አስተያየትን መጨመር አልተሳካም።"))
       }
     } catch (error) {
       console.error("Error adding feedback:", error)
-      toast.error("An error occurred while adding feedback")
+      toast.error(L("An error occurred while adding feedback", "አስተያየትን በመጨመር ላይ ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -135,16 +138,16 @@ export default function FeedbackManagement() {
       })
       const data = await response.json()
       if (response.ok && data.success) {
-        toast.success("Feedback updated successfully")
+        toast.success(L("Feedback updated successfully", "አስተያየቱ በተሳካ ሁኔታ ተዘምኗል።"))
         fetchFeedback()
         setEditingFeedback(null)
         setIsEditModalOpen(false)
       } else {
-        toast.error(data.message || "Failed to update feedback")
+        toast.error(data.message || L("Failed to update feedback", "አስተያየትን ማዘመን አልተሳካም።"))
       }
     } catch (error) {
       console.error("Error updating feedback:", error)
-      toast.error("An error occurred while updating feedback")
+      toast.error(L("An error occurred while updating feedback", "አስተያየትን በማዘመን ላይ ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -155,14 +158,14 @@ export default function FeedbackManagement() {
       })
       const data = await response.json()
       if (response.ok && data.success) {
-        toast.success("Feedback deleted successfully")
+        toast.success(L("Feedback deleted successfully", "አስተያየቱ በተሳካ ሁኔታ ተሰርዟል።"))
         fetchFeedback()
       } else {
-        toast.error(data.message || "Failed to delete feedback")
+        toast.error(data.message || L("Failed to delete feedback", "አስተያየትን መሰረዝ አልተሳካም።"))
       }
     } catch (error) {
       console.error("Error deleting feedback:", error)
-      toast.error("An error occurred while deleting feedback")
+      toast.error(L("An error occurred while deleting feedback", "አስተያየትን በመሰረዝ ላይ ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -197,14 +200,16 @@ export default function FeedbackManagement() {
   return (
     <div className="container mx-auto p-4 space-y-8">
       <Toaster position="top-right" />
-      <h1 className="text-3xl font-bold">Feedback Management Dashboard</h1>
+      <h1 className="text-3xl font-bold">
+        {L("Feedback Management Dashboard", "የአስተያየት አስተዳደር ዳሽቦርድ")}
+      </h1>
 
       <div className="flex justify-between items-center">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400" />
           <Input
             className="pl-8"
-            placeholder="Search feedback..."
+            placeholder={L("Search feedback...", "አስተያየቶችን ይፈልጉ...")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -212,28 +217,30 @@ export default function FeedbackManagement() {
         <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="mr-2 h-4 w-4" /> Add Feedback
+              <Plus className="mr-2 h-4 w-4" /> {L("Add Feedback", "አስተያየት ይጨምሩ")}
             </Button>
           </DialogTrigger>
           <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e]">
             <DialogHeader>
-              <DialogTitle className="text-white">Add New Feedback</DialogTitle>
-              <DialogDescription className="text-white/80">Fill in the details to add new feedback.</DialogDescription>
+              <DialogTitle className="text-white">{L("Add New Feedback", "አዲስ አስተያየት ይጨምሩ")}</DialogTitle>
+              <DialogDescription className="text-white/80">
+                {L("Fill in the details to add new feedback.", "አዲስ አስተያየት ለመጨመር ዝርዝሮቹን ይሙሉ።")}
+              </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleAddFeedback} className="space-y-4">
               <Input
-                placeholder="Full Name"
+                placeholder={L("Full Name", "ሙሉ ስም")}
                 value={newFeedback.fullName}
                 onChange={(e) => setNewFeedback({ ...newFeedback, fullName: e.target.value })}
               />
               <Input
                 type="number"
-                placeholder="Rating"
+                placeholder={L("Rating", "ደረጃ")}
                 value={newFeedback.rating}
                 onChange={(e) => setNewFeedback({ ...newFeedback, rating: Number.parseInt(e.target.value, 10) })}
               />
               <Textarea
-                placeholder="Message"
+                placeholder={L("Message", "መልዕክት")}
                 value={newFeedback.message}
                 onChange={(e) => setNewFeedback({ ...newFeedback, message: e.target.value })}
               />
@@ -242,15 +249,15 @@ export default function FeedbackManagement() {
                 onValueChange={(value) => setNewFeedback({ ...newFeedback, visibility: value as "PRIVATE" | "PUBLIC" })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select visibility" />
+                  <SelectValue placeholder={L("Select visibility", "የመታየት ደረጃ ይምረጡ")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PRIVATE">Private</SelectItem>
-                  <SelectItem value="PUBLIC">Public</SelectItem>
+                  <SelectItem value="PRIVATE">{L("Private", "ግል-ብቻ")}</SelectItem>
+                  <SelectItem value="PUBLIC">{L("Public", "የሕዝብ")}</SelectItem>
                 </SelectContent>
               </Select>
               <DialogFooter>
-                <Button type="submit">Add Feedback</Button>
+                <Button type="submit">{L("Add Feedback", "አስተያየት ይጨምሩ")}</Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -261,7 +268,7 @@ export default function FeedbackManagement() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Feedback List</CardTitle>
+          <CardTitle>{L("Feedback List", "የአስተያየት ዝርዝር")}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -274,12 +281,12 @@ export default function FeedbackManagement() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Rating</TableHead>
-                  <TableHead>Message</TableHead>
-                  <TableHead>Visibility</TableHead>
-                  <TableHead>Created At</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{L("Name", "ስም")}</TableHead>
+                  <TableHead>{L("Rating", "ደረጃ")}</TableHead>
+                  <TableHead>{L("Message", "መልዕክት")}</TableHead>
+                  <TableHead>{L("Visibility", "የመታየት ደረጃ")}</TableHead>
+                  <TableHead>{L("Created At", "የተፈጠረበት ጊዜ")}</TableHead>
+                  <TableHead>{L("Actions", "ተግባራት")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -307,19 +314,21 @@ export default function FeedbackManagement() {
                           </DialogTrigger>
                           <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
                             <DialogHeader>
-                              <DialogTitle className="text-white">Edit Feedback</DialogTitle>
-                              <DialogDescription className="text-white/80">Update the feedback details.</DialogDescription>
+                              <DialogTitle className="text-white">{L("Edit Feedback", "አስተያየትን ያርትዑ")}</DialogTitle>
+                              <DialogDescription className="text-white/80">
+                                {L("Update the feedback details.", "የአስተያየቱን ዝርዝር ያዘምኑ።")}
+                              </DialogDescription>
                             </DialogHeader>
                             {editingFeedback && (
                               <form onSubmit={handleUpdateFeedback} className="space-y-4">
                                 <Input
-                                  placeholder="Full Name"
+                                  placeholder={L("Full Name", "ሙሉ ስም")}
                                   value={editingFeedback.fullName}
                                   onChange={(e) => setEditingFeedback({ ...editingFeedback, fullName: e.target.value })}
                                 />
                                 <Input
                                   type="number"
-                                  placeholder="Rating"
+                                  placeholder={L("Rating", "ደረጃ")}
                                   value={editingFeedback.rating}
                                   onChange={(e) =>
                                     setEditingFeedback({
@@ -329,7 +338,7 @@ export default function FeedbackManagement() {
                                   }
                                 />
                                 <Textarea
-                                  placeholder="Message"
+                                  placeholder={L("Message", "መልዕክት")}
                                   value={editingFeedback.message}
                                   onChange={(e) => setEditingFeedback({ ...editingFeedback, message: e.target.value })}
                                 />
@@ -343,15 +352,15 @@ export default function FeedbackManagement() {
                                   }
                                 >
                                   <SelectTrigger>
-                                    <SelectValue placeholder="Select visibility" />
+                                    <SelectValue placeholder={L("Select visibility", "የመታየት ደረጃ ይምረጡ")} />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="PRIVATE">Private</SelectItem>
-                                    <SelectItem value="PUBLIC">Public</SelectItem>
+                                    <SelectItem value="PRIVATE">{L("Private", "ግል-ብቻ")}</SelectItem>
+                                    <SelectItem value="PUBLIC">{L("Public", "የሕዝብ")}</SelectItem>
                                   </SelectContent>
                                 </Select>
                                 <DialogFooter>
-                                  <Button type="submit">Update Feedback</Button>
+                                  <Button type="submit">{L("Update Feedback", "አስተያየትን ያዘምኑ")}</Button>
                                 </DialogFooter>
                               </form>
                             )}
@@ -365,15 +374,18 @@ export default function FeedbackManagement() {
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                              <AlertDialogTitle>{L("Are you sure?", "እርግጠኛ ዎት ነዎት?")}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the feedback.
+                                {L(
+                                  "This action cannot be undone. This will permanently delete the feedback.",
+                                  "ይህ እርምጃ አይቀለበስም። አስተያየቱ በዘላለም ይሰረዛል።",
+                                )}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogCancel>{L("Cancel", "ተወው")}</AlertDialogCancel>
                               <AlertDialogAction onClick={() => handleDeleteFeedback(feedback._id)}>
-                                Delete
+                                {L("Delete", "ሰርዝ")}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>

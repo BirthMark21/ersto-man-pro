@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/select"
 import { Plus, QrCode, Edit, Trash2, RefreshCw, MapPin } from "lucide-react"
 import Image from "next/image"
+import { useLocale } from "@/lib/locale-context"
 
 type TableStatus = "AVAILABLE" | "OCCUPIED" | "RESERVED" | "CLEANING" | "OUT_OF_SERVICE"
 
@@ -58,15 +59,17 @@ const statusColors: Record<TableStatus, string> = {
   OUT_OF_SERVICE: "bg-gray-500",
 }
 
-const statusLabels: Record<TableStatus, string> = {
-  AVAILABLE: "Available",
-  OCCUPIED: "Occupied",
-  RESERVED: "Reserved",
-  CLEANING: "Cleaning",
-  OUT_OF_SERVICE: "Out of Service",
-}
-
 export default function TablesPage() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
+
+  const statusLabels: Record<TableStatus, string> = {
+    AVAILABLE: L("Available", "ነፃ ነው"),
+    OCCUPIED: L("Occupied", "ተጠቃሚ ነው"),
+    RESERVED: L("Reserved", "ቦታ ተያዝ"),
+    CLEANING: L("Cleaning", "በማጽዳት ላይ"),
+    OUT_OF_SERVICE: L("Out of Service", "ከስራ ውጭ"),
+  }
   const [tables, setTables] = useState<TableData[]>([])
   const [loading, setLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -87,7 +90,7 @@ export default function TablesPage() {
         setTables(data.data)
       }
     } catch (error) {
-      toast.error("Failed to fetch tables")
+      toast.error(L("Failed to fetch tables", "ጠረጴዛዎችን ማመጣት አልተሳካም።"))
     } finally {
       setLoading(false)
     }
@@ -102,12 +105,12 @@ export default function TablesPage() {
     
     // Validate form data
     if (!formData.tableNumber || formData.tableNumber.trim() === "") {
-      toast.error("Table number is required")
+      toast.error(L("Table number is required", "የጠረጴዛ ቁጥር መሙላት ያስፈልጋል።"))
       return
     }
     
     if (!formData.capacity || formData.capacity < 1) {
-      toast.error("Capacity must be at least 1")
+      toast.error(L("Capacity must be at least 1", "መቀመጫዎች ቢያንስ 1 መሆን አለባቸው።"))
       return
     }
     
@@ -128,12 +131,16 @@ export default function TablesPage() {
         })
         const data = await response.json()
         if (data.success) {
-          toast.success("Table updated successfully")
+          toast.success(L("Table updated successfully", "ጠረጴዛው በተሳካ ሁኔታ ተዘምኗል።"))
           setIsDialogOpen(false)
           resetForm()
           fetchTables()
         } else {
-          toast.error(data.message || data.errors?.join(", ") || "Failed to update table")
+          toast.error(
+            data.message ||
+              data.errors?.join(", ") ||
+              L("Failed to update table", "ጠረጴዛውን ማዘመን አልተሳካም።"),
+          )
         }
       } else {
         const response = await fetch("/api/table", {
@@ -143,7 +150,7 @@ export default function TablesPage() {
         })
         const data = await response.json()
         if (data.success) {
-          toast.success("Table created successfully")
+          toast.success(L("Table created successfully", "ጠረጴዛው በተሳካ ሁኔታ ተፈጥሯል።"))
           setIsDialogOpen(false)
           resetForm()
           fetchTables()
@@ -153,14 +160,14 @@ export default function TablesPage() {
             ? Array.isArray(data.errors) 
               ? data.errors.map((e: any) => typeof e === 'string' ? e : e.message || JSON.stringify(e)).join(", ")
               : JSON.stringify(data.errors)
-            : data.message || "Failed to create table"
+            : data.message || L("Failed to create table", "ጠረጴዛን መፍጠር አልተሳካም።")
           console.error("Table creation error:", data)
           toast.error(errorMsg)
         }
       }
     } catch (error) {
       console.error("Error submitting table:", error)
-      toast.error("An error occurred while saving the table")
+      toast.error(L("An error occurred while saving the table", "ጠረጴዛውን በማስቀመጥ ላይ ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -188,7 +195,7 @@ export default function TablesPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this table?")) return
+    if (!confirm(L("Are you sure you want to delete this table?", "ይህንን ጠረጴዛ ማጥፋት እርግጠኛ ዎት ነዎት?"))) return
 
     try {
       const response = await fetch(`/api/table/${id}`, {
@@ -196,13 +203,13 @@ export default function TablesPage() {
       })
       const data = await response.json()
       if (data.success) {
-        toast.success("Table deleted successfully")
+        toast.success(L("Table deleted successfully", "ጠረጴዛው በተሳካ ሁኔታ ተሰርዟል።"))
         fetchTables()
       } else {
-        toast.error(data.message || "Failed to delete table")
+        toast.error(data.message || L("Failed to delete table", "ጠረጴዛውን መሰረዝ አልተሳካም።"))
       }
     } catch (error) {
-      toast.error("An error occurred")
+      toast.error(L("An error occurred", "ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -211,13 +218,13 @@ export default function TablesPage() {
       const response = await fetch(`/api/table/${id}/qr`)
       const data = await response.json()
       if (data.success) {
-        toast.success("QR code generated successfully")
+        toast.success(L("QR code generated successfully", "የQR ኮድ በተሳካ ሁኔታ ተፈጥሯል።"))
         fetchTables()
       } else {
-        toast.error("Failed to generate QR code")
+        toast.error(L("Failed to generate QR code", "የQR ኮድ መፍጠር አልተሳካም።"))
       }
     } catch (error) {
-      toast.error("An error occurred")
+      toast.error(L("An error occurred", "ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -225,26 +232,36 @@ export default function TablesPage() {
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-white">Table Management</h1>
-          <p className="text-white/80 mt-1">Manage restaurant tables and floor plan</p>
+          <h1 className="text-3xl font-bold text-white">
+            {L("Table Management", "የጠረጴዛ አቀናብር")}
+          </h1>
+          <p className="text-white/80 mt-1">
+            {L("Manage restaurant tables and floor plan", "የሬስቶራንት ጠረጴዛዎችንና የመቀመጫ እቅድ ያስተዳድሩ")}
+          </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={resetForm} className="bg-primary hover:bg-primary/90">
               <Plus className="mr-2 h-4 w-4" />
-              Add Table
+              {L("Add Table", "አዲስ ጠረጴዛ ይጨምሩ")}
             </Button>
           </DialogTrigger>
           <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle>{editingTable ? "Edit Table" : "Add New Table"}</DialogTitle>
+              <DialogTitle>
+                {editingTable ? L("Edit Table", "ጠረጴዛን ያርትዑ") : L("Add New Table", "አዲስ ጠረጴዛ ይጨምሩ")}
+              </DialogTitle>
               <DialogDescription className="text-white/80">
-                {editingTable ? "Update table information" : "Create a new table"}
+                {editingTable
+                  ? L("Update table information", "የጠረጴዛውን መረጃ ያዘምኑ")
+                  : L("Create a new table", "አዲስ ጠረጴዛ ይፍጠሩ")}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-white font-bold">Table Number *</label>
+                <label className="text-white font-bold">
+                  {L("Table Number *", "የጠረጴዛ ቁጥር *")}
+                </label>
                 <Input
                   value={formData.tableNumber}
                   onChange={(e) => setFormData({ ...formData, tableNumber: e.target.value })}
@@ -253,16 +270,20 @@ export default function TablesPage() {
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Table Name</label>
+                <label className="text-white font-bold">
+                  {L("Table Name", "የጠረጴዛ ስም")}
+                </label>
                 <Input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g., Window Table 1"
+                  placeholder={L("e.g., Window Table 1", "ለምሳሌ፡ በመስኮት አጠገብ ጠረጴዛ 1")}
                   className="mt-1 bg-[#932b9e] border-[#662b9e] text-white"
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Capacity *</label>
+                <label className="text-white font-bold">
+                  {L("Capacity *", "መቀመጫዎች ብዛት *")}
+                </label>
                 <Input
                   type="number"
                   value={isNaN(formData.capacity) ? "" : formData.capacity}
@@ -285,16 +306,20 @@ export default function TablesPage() {
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Section</label>
+                <label className="text-white font-bold">
+                  {L("Section", "ክፍል /ክልል")}
+                </label>
                 <Input
                   value={formData.section}
                   onChange={(e) => setFormData({ ...formData, section: e.target.value })}
-                  placeholder="e.g., Main Dining, Outdoor"
+                  placeholder={L("e.g., Main Dining, Outdoor", "ለምሳሌ፡ ዋና መብራት፣ ውጭ መቀመጫ")}
                   className="mt-1 bg-[#932b9e] border-[#662b9e] text-white"
                 />
               </div>
               <div>
-                <label className="text-white font-bold">Status *</label>
+                <label className="text-white font-bold">
+                  {L("Status *", "ሁኔታ *")}
+                </label>
                 <Select
                   value={formData.status}
                   onValueChange={(value) => setFormData({ ...formData, status: value as TableStatus })}
@@ -323,7 +348,7 @@ export default function TablesPage() {
                   Cancel
                 </Button>
                 <Button type="submit" className="bg-primary hover:bg-primary/90">
-                  {editingTable ? "Update" : "Create"}
+                  {editingTable ? L("Update", "ያዘምኑ") : L("Create", "ይፍጠሩ")}
                 </Button>
               </div>
             </form>
@@ -334,28 +359,32 @@ export default function TablesPage() {
       <div className="flex gap-2">
         <Button variant="outline" onClick={fetchTables} disabled={loading}>
           <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          {L("Refresh", "እንደገና ይጫኑ")}
         </Button>
       </div>
 
       {loading ? (
-        <div className="text-white">Loading tables...</div>
+        <div className="text-white">
+          {L("Loading tables...", "ጠረጴዛዎችን በመጫን ላይ...")}
+        </div>
       ) : (
         <Card className="bg-card text-white">
-          <CardHeader>
-            <CardTitle>All Tables ({tables.length})</CardTitle>
+            <CardHeader>
+            <CardTitle>
+              {L("All Tables", "ሁሉም ጠረጴዛዎች")} ({tables.length})
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Table #</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Capacity</TableHead>
-                  <TableHead>Section</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Current Order</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{L("Table #", "የጠረጴዛ ቁጥር")}</TableHead>
+                  <TableHead>{L("Name", "ስም")}</TableHead>
+                  <TableHead>{L("Capacity", "መቀመጫዎች")}</TableHead>
+                  <TableHead>{L("Section", "ክፍል")}</TableHead>
+                  <TableHead>{L("Status", "ሁኔታ")}</TableHead>
+                  <TableHead>{L("Current Order", "ያለ አሁን ትእዛዝ")}</TableHead>
+                  <TableHead>{L("Actions", "ተግባራት")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -401,7 +430,9 @@ export default function TablesPage() {
                             </DialogTrigger>
                             <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
                               <DialogHeader>
-                                <DialogTitle>QR Code - Table {table.tableNumber}</DialogTitle>
+                                <DialogTitle>
+                                  {L("QR Code - Table", "የQR ኮድ - ጠረጴዛ")} {table.tableNumber}
+                                </DialogTitle>
                               </DialogHeader>
                               <div className="flex justify-center">
                                 <Image

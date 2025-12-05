@@ -57,6 +57,7 @@ import {
 } from "lucide-react"
 import ReactPlayer from "react-player"
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from "@/components/ui/table"
+import { useLocale } from "@/lib/locale-context"
 
 // Types
 interface Training {
@@ -71,6 +72,8 @@ interface Training {
 
 export default function TrainingPage() {
   const { data: session } = useSession()
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
   const userRole = session?.user?.role || ""
   const isCustomer = userRole === "CUSTOMER"
   const [trainings, setTrainings] = useState<Training[]>([])
@@ -100,7 +103,7 @@ export default function TrainingPage() {
       // Extract the data array from the response
       setTrainings(data.data || data || [])
     } catch (error) {
-      toast.error("Failed to fetch trainings")
+      toast.error(L("Failed to fetch trainings", "የስልጠናዎችን መመጣት አልተሳካም።"))
       setTrainings([]) // Set empty array on error
     }
   }, [])
@@ -143,14 +146,19 @@ export default function TrainingPage() {
     }
 
     if (errors.length > 0) {
-      toast.error(errors.join('. '))
+      toast.error(errors.join(". "))
       e.target.value = ""
       setSelectedFile(null)
       return
     }
 
     setSelectedFile(file)
-    toast.success(`File selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`)
+      toast.success(
+        L(
+          `File selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`,
+          `ፋይሉ ተመርጧል፡ ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`,
+        ),
+      )
   }
 
   // Submit training form with comprehensive validation
@@ -280,7 +288,7 @@ export default function TrainingPage() {
       }
 
       setUploadProgress(100)
-      toast.success(response.message || "Training created successfully")
+      toast.success(response.message || L("Training created successfully", "ስልጠናው በተሳካ ሁኔታ ተፈጥሯል።"))
       
       // Small delay to show 100% progress
       await new Promise(resolve => setTimeout(resolve, 300))
@@ -291,7 +299,7 @@ export default function TrainingPage() {
       await fetchTrainings()
     } catch (error: any) {
       // Show detailed error message
-      let errorMessage = error.message || "Failed to create training"
+      let errorMessage = error.message || L("Failed to create training", "ስልጠናን መፍጠር አልተሳካም።")
       
       // Check if it's a database error
       if (errorMessage.includes("Database") || errorMessage.includes("MongoDB") || errorMessage.includes("connection failed")) {
@@ -319,14 +327,14 @@ export default function TrainingPage() {
       const data = await response.json()
       
       if (!response.ok) {
-        const errorMessage = data.error || data.message || "Failed to delete training"
+        const errorMessage = data.error || data.message || L("Failed to delete training", "ስልጠናን መሰረዝ አልተሳካም።")
         throw new Error(errorMessage)
       }
       
-      toast.success(data.message || "Training deleted successfully")
+      toast.success(data.message || L("Training deleted successfully", "ስልጠናው በተሳካ ሁኔታ ተሰርዟል።"))
       await fetchTrainings()
     } catch (error: any) {
-      const errorMessage = error.message || "Failed to delete training. Please try again."
+      const errorMessage = error.message || L("Failed to delete training. Please try again.", "ስልጠናን መሰረዝ አልተሳካም። እባክዎን ደግመው ይሞክሩ።")
       toast.error(errorMessage, {
         duration: 5000,
       })
@@ -378,31 +386,31 @@ export default function TrainingPage() {
       case "completed":
         return (
           <Badge variant="success" className="flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3" /> Completed
+            <CheckCircle2 className="w-3 h-3" /> {L("Completed", "ተጠናቋል")}
           </Badge>
         )
       case "uploading":
         return (
           <Badge variant="warning" className="flex items-center gap-1">
-            <Loader2 className="w-3 h-3 animate-spin" /> Uploading
+            <Loader2 className="w-3 h-3 animate-spin" /> {L("Uploading", "በመጫን ላይ")}
           </Badge>
         )
       case "failed":
         return (
           <Badge variant="destructive" className="flex items-center gap-1">
-            <XCircle className="w-3 h-3" /> Failed
+            <XCircle className="w-3 h-3" /> {L("Failed", "አልተሳካም")}
           </Badge>
         )
       case "pending":
         return (
           <Badge variant="secondary" className="flex items-center gap-1">
-            <Clock className="w-3 h-3" /> Pending
+            <Clock className="w-3 h-3" /> {L("Pending", "በመጠባበቅ ላይ")}
           </Badge>
         )
       default:
         return (
           <Badge variant="outline" className="flex items-center gap-1">
-            <AlertCircle className="w-3 h-3" /> Unknown
+            <AlertCircle className="w-3 h-3" /> {L("Unknown", "ያልታወቀ")}
           </Badge>
         )
     }
@@ -422,9 +430,13 @@ export default function TrainingPage() {
     <div className="container mx-auto py-8 space-y-8">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Training Management</h1>
+          <h1 className="text-3xl font-bold">
+            {L("Training Management", "የስልጠና አስተዳደር")}
+          </h1>
           <p className="text-muted-foreground mt-1">
-            {isCustomer ? "View training materials" : "Create and manage training materials"}
+            {isCustomer
+              ? L("View training materials", "የስልጠና ቁሳቁሶችን ይመልከቱ")
+              : L("Create and manage training materials", "የስልጠና ቁሳቁሶችን ይፍጠሩና ያስተዳድሩ")}
           </p>
         </div>
         {!isCustomer && (
@@ -432,19 +444,23 @@ export default function TrainingPage() {
             <DialogTrigger asChild>
               <Button>
                 <Upload className="w-4 h-4 mr-2" />
-                Create Training
+                {L("Create Training", "ስልጠና ይፍጠሩ")}
               </Button>
             </DialogTrigger>
           <DialogContent className="max-w-2xl bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle className="text-white">Create New Training</DialogTitle>
-              <DialogDescription className="text-white/80">Fill in the training details and upload your content</DialogDescription>
+              <DialogTitle className="text-white">
+                {L("Create New Training", "አዲስ ስልጠና ይፍጠሩ")}
+              </DialogTitle>
+              <DialogDescription className="text-white/80">
+                {L("Fill in the training details and upload your content", "የስልጠናውን ዝርዝር ይሙሉ እና ይዘቱን ያስገቡ")}
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="title" className="text-white">
-                    Title <span className="text-red-400">*</span>
+                    {L("Title", "ርዕስ")} <span className="text-red-400">*</span>
                     {newTraining.title.trim().length > 0 && (
                       <span className="text-xs text-white/70 ml-2">
                         ({newTraining.title.trim().length}/200)
@@ -453,10 +469,10 @@ export default function TrainingPage() {
                   </Label>
                   <Input
                     id="title"
-                    placeholder="Enter training title"
+                    placeholder={L("Enter training title", "የስልጠና ርዕስ ያስገቡ")}
                     value={newTraining.title}
                     onChange={(e) => setNewTraining((prev) => ({ ...prev, title: e.target.value }))}
-                    className={`bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70 ${
+                    className={`bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white ${
                       newTraining.title.trim().length > 200 ? 'border-red-500' : ''
                     }`}
                     maxLength={200}
@@ -467,7 +483,7 @@ export default function TrainingPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="description" className="text-white">
-                    Description <span className="text-red-400">*</span>
+                    {L("Description", "መግለጫ")} <span className="text-red-400">*</span>
                     {newTraining.description.trim().length > 0 && (
                       <span className="text-xs text-white/70 ml-2">
                         ({newTraining.description.trim().length}/2000)
@@ -476,10 +492,10 @@ export default function TrainingPage() {
                   </Label>
                   <Textarea
                     id="description"
-                    placeholder="Enter training description"
+                    placeholder={L("Enter training description", "የስልጠናውን መግለጫ ያስገቡ")}
                     value={newTraining.description}
                     onChange={(e) => setNewTraining((prev) => ({ ...prev, description: e.target.value }))}
-                    className={`min-h-[100px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70 ${
+                    className={`min-h-[100px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white ${
                       newTraining.description.trim().length > 2000 ? 'border-red-500' : ''
                     }`}
                     maxLength={2000}
@@ -490,6 +506,7 @@ export default function TrainingPage() {
                 </div>
                 <div className="space-y-2">
                   <Label className="text-white">Type</Label>
+
                   <Select
                     value={newTraining.type}
                     onValueChange={(value: "video" | "pdf" | "audio" | "text") =>
@@ -497,20 +514,28 @@ export default function TrainingPage() {
                     }
                   >
                     <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
-                      <SelectValue placeholder="Select type" />
+                      <SelectValue placeholder={L("Select type", "ዓይነት ይምረጡ")} />
                     </SelectTrigger>
                     <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
-                      <SelectItem value="video" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Video</SelectItem>
-                      <SelectItem value="pdf" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">PDF</SelectItem>
-                      <SelectItem value="audio" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Audio</SelectItem>
-                      <SelectItem value="text" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Text</SelectItem>
+                      <SelectItem value="video" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                        {L("Video", "ቪዲዮ")}
+                      </SelectItem>
+                      <SelectItem value="pdf" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                        {L("PDF", "PDF")}
+                      </SelectItem>
+                      <SelectItem value="audio" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                        {L("Audio", "ኦዲዮ")}
+                      </SelectItem>
+                      <SelectItem value="text" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                        {L("Text", "ጽሑፍ")}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-white">Upload File</Label>
+                    <Label className="text-white">{L("Upload File", "ፋይል ይጫኑ")}</Label>
                   <div className="flex items-center gap-4">
                     <Button
                       type="button"
@@ -612,7 +637,7 @@ export default function TrainingPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Search and Filter</CardTitle>
+          <CardTitle>{L("Search and Filter", "ፍለጋ እና ማጣሪያ")}</CardTitle>
             <div className="flex items-center gap-2">
               <Button
                 variant={viewMode === "grid" ? "secondary" : "ghost"}
@@ -634,12 +659,12 @@ export default function TrainingPage() {
         <CardContent className="space-y-4">
           <div className="flex gap-4">
             <div className="flex-1">
-              <Label htmlFor="search">Search</Label>
+              <Label htmlFor="search">{L("Search", "ፍለጋ")}</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="search"
-                  placeholder="Search trainings..."
+                  placeholder={L("Search trainings...", "ስልጠናዎችን ይፈልጉ...")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9"
@@ -647,30 +672,30 @@ export default function TrainingPage() {
               </div>
             </div>
             <div className="w-[200px]">
-              <Label>Type</Label>
+              <Label>{L("Type", "ዓይነት")}</Label>
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
+                  <SelectValue placeholder={L("Select type", "ዓይነት ይምረጡ")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  <SelectItem value="video">Video</SelectItem>
-                  <SelectItem value="pdf">PDF</SelectItem>
-                  <SelectItem value="audio">Audio</SelectItem>
-                  <SelectItem value="text">Text</SelectItem>
+                  <SelectItem value="all">{L("All Types", "ሁሉም ዓይነቶች")}</SelectItem>
+                  <SelectItem value="video">{L("Video", "ቪዲዮ")}</SelectItem>
+                  <SelectItem value="pdf">{L("PDF", "PDF")}</SelectItem>
+                  <SelectItem value="audio">{L("Audio", "ኦዲዮ")}</SelectItem>
+                  <SelectItem value="text">{L("Text", "ጽሑፍ")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="w-[200px]">
-              <Label>Sort By</Label>
+              <Label>{L("Sort By", "መለያየት በ")}</Label>
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Sort by" />
+                  <SelectValue placeholder={L("Sort by", "በምን መለያየት")}/>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="title">Title</SelectItem>
-                  <SelectItem value="status">Status</SelectItem>
-                  <SelectItem value="progress">Progress</SelectItem>
+                  <SelectItem value="title">{L("Title", "ርዕስ")}</SelectItem>
+                  <SelectItem value="status">{L("Status", "ሁኔታ")}</SelectItem>
+                  <SelectItem value="progress">{L("Progress", "ትራንስፎርም እድገት")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -711,19 +736,21 @@ export default function TrainingPage() {
                           </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogTitle>{L("Are you sure?", "እርግጠኛ ዎት ነዎት?")}</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the training material and
-                              remove all associated data.
+                              {L(
+                                "This action cannot be undone. This will permanently delete the training material and remove all associated data.",
+                                "ይህ እርምጃ አይቀለበስም። የስልጠናው መጽሐፍትና የተያያዙ መረጃዎች በፍጹም ይሰረዛሉ።",
+                              )}
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{L("Cancel", "ተወው")}</AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() => deleteTraining(training._id)}
                               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             >
-                              Delete
+                              {L("Delete", "ሰርዝ")}
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>

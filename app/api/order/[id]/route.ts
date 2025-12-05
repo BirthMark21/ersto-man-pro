@@ -130,7 +130,11 @@ export const PATCH = createApiRoute(
     });
 
 
-    return NextResponse.json({ message: "Order status updated", order: updatedOrder }, { status: 200 });
+    return NextResponse.json({ 
+      success: true, 
+      message: "Order status updated successfully", 
+      order: updatedOrder 
+    }, { status: 200 });
   },
   { method: "PATCH", allowedRoles: ["ADMIN", "KITCHEN", "POS"] }
 );

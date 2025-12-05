@@ -16,20 +16,28 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "Credentials",
       credentials: {
-        email: { label: "Email", type: "text" },
+        emailOrPhone: { label: "Email or Phone", type: "text" },
         password: { label: "Password", type: "password" },
+        loginMethod: { label: "Login Method", type: "text" },
       },
       async authorize(credentials): Promise<any> {
-        if (!credentials?.email || !credentials?.password) {
+        if (!credentials?.emailOrPhone || !credentials?.password) {
           return null
         }
         try {
           const client = await clientPromise
           const db = client.db()
+          
+          // Determine if login is by email or phone
+          const loginMethod = credentials.loginMethod || (credentials.emailOrPhone.includes("@") ? "email" : "phone")
+          const query = loginMethod === "email" 
+            ? { email: credentials.emailOrPhone }
+            : { phoneNumber: credentials.emailOrPhone }
+          
           // Use projection to only fetch needed fields
           const user = await db.collection("users").findOne(
-            { email: credentials.email },
-            { projection: { email: 1, password: 1, role: 1, _id: 1, name: 1 } }
+            query,
+            { projection: { email: 1, password: 1, role: 1, _id: 1, name: 1, phoneNumber: 1 } }
           )
           if (!user || !user.password) {
             return null

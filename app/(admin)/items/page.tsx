@@ -39,6 +39,7 @@ import { api } from "@/utils/api"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import { useLocale } from "@/lib/locale-context"
 
 // Define MenuItem as a frontend type that includes the necessary properties for the component
 interface MenuItem {
@@ -102,6 +103,8 @@ type Stock = {
 
 // Main component
 export default function RestaurantMenuManagement() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
   const [categories, setCategories] = useState<ItemCategory[]>([])
   const [stocks, setStocks] = useState<Stock[]>([])
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
@@ -315,10 +318,13 @@ export default function RestaurantMenuManagement() {
       <div className="bg-[#932b9e] border-2 border-[#662b9e] p-6 rounded-lg shadow-sm mb-8">
         <h1 className="text-4xl font-bold flex items-center text-white">
           <ChefHat className="mr-3 text-white" size={32} />
-          Restaurant Menu Management
+          {L("Restaurant Menu Management", "የምናሌ አስተዳደር")}
         </h1>
         <p className="text-white/80 mt-2 max-w-2xl">
-          Manage your menu items, add new dishes, update prices, and organize your restaurant's offerings.
+          {L(
+            "Manage your menu items, add new dishes, update prices, and organize your restaurant's offerings.",
+            "የምናሌዎን እቃዎች ያስተዳድሩ፣ አዲስ ምግቦች ይጨምሩ፣ ዋጋዎችን ያዘምኑ እና የሬስቶራንቱን ምናሌ ያዋቅሩ።",
+          )}
         </p>
       </div>
 
@@ -327,7 +333,7 @@ export default function RestaurantMenuManagement() {
         <CardHeader className="pb-2">
           <CardTitle className="text-xl flex items-center text-white">
             <Filter className="mr-2 text-white" size={18} />
-            Filter & Search Options
+            {L("Filter & Search Options", "የማጣሪያ እና የፍለጋ አማራጮች")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -337,17 +343,19 @@ export default function RestaurantMenuManagement() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/70" />
                 <Input
                   type="text"
-                  placeholder="Search items..."
-                  className="pl-10 w-64 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                  placeholder={L("Search items...", "ንጥሎችን ይፈልጉ...")}
+                  className="pl-10 w-64 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                   onChange={(e) => debouncedSearch(e.target.value)}
                 />
               </div>
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
                 <SelectTrigger className="w-[180px] bg-[#662b9e] border-[#932b9e] text-white">
-                  <SelectValue placeholder="Filter by category" />
+                  <SelectValue placeholder={L("Filter by category", "በምድብ ይስተናገዱ")} />
                 </SelectTrigger>
                 <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
-                  <SelectItem value="all" className="text-white">All Categories</SelectItem>
+                  <SelectItem value="all" className="text-white">
+                    {L("All Categories", "ሁሉም ምድቦች")}
+                  </SelectItem>
                   {categories.map((category) => (
                     <SelectItem key={category._id} value={category._id} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                       {category.name}
@@ -357,7 +365,9 @@ export default function RestaurantMenuManagement() {
               </Select>
               
               <div className="flex flex-col space-y-1">
-                <Label className="text-sm font-medium text-white">Price Range (ETB)</Label>
+                <Label className="text-sm font-medium text-white">
+                  {L("Price Range (ETB)", "የዋጋ ክልል (ብር)")}
+                </Label>
                 <div className="flex items-center space-x-2">
                   <Slider
                     min={0}
@@ -368,7 +378,7 @@ export default function RestaurantMenuManagement() {
                     className="w-[200px]"
                   />
                   <span className="text-sm font-medium bg-gray-100 px-2 py-1 rounded-md min-w-[90px] text-center">
-                    {priceRange[0]} - {priceRange[1]} ETB
+                    {priceRange[0]} - {priceRange[1]} {L("ETB", "ብር")}
                   </span>
                 </div>
               </div>
@@ -383,14 +393,20 @@ export default function RestaurantMenuManagement() {
                   }}
                   className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
                 >
-                  <Plus className="mr-2" /> Add New Item
+                  <Plus className="mr-2" /> {L("Add New Item", "አዲስ ዕቃ ይጨምሩ")}
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[600px] max-h-[90vh] bg-[#662b9e] border-2 border-[#932b9e] text-white">
                 <DialogHeader>
-                  <DialogTitle className="text-white">{selectedItem ? "Edit Menu Item" : "Add New Menu Item"}</DialogTitle>
+                  <DialogTitle className="text-white">
+                    {selectedItem
+                      ? L("Edit Menu Item", "የምናሌ እቃን ያርትዑ")
+                      : L("Add New Menu Item", "አዲስ የምናሌ እቃ ይጨምሩ")}
+                  </DialogTitle>
                   <DialogDescription className="text-white/80">
-                    {selectedItem ? "Edit the details of the menu item." : "Add a new item to your menu."}
+                    {selectedItem
+                      ? L("Edit the details of the menu item.", "የምናሌ እቃውን ዝርዝር ያርትዑ።")
+                      : L("Add a new item to your menu.", "ወደ ምናሌዎ አዲስ እቃ ያክሉ።")}
                   </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit(handleCreateOrUpdate)}>
@@ -414,19 +430,23 @@ export default function RestaurantMenuManagement() {
                         <TabsContent value="basic">
                           <div className="space-y-4 pt-3">
                             <div className="grid gap-2">
-                              <Label htmlFor="name" className="text-white">Item Name</Label>
-                              <Input id="name" {...register("name")} placeholder="e.g., Spicy Chicken Burger" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+                              <Label htmlFor="name" className="text-white">
+                                {L("Item Name", "የእቃ ስም")}
+                              </Label>
+                              <Input id="name" {...register("name")} placeholder="e.g., Spicy Chicken Burger" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" />
                               {errors.name && <p className="text-red-400 text-sm">{errors.name.message}</p>}
                             </div>
                             <div className="grid gap-2">
-                              <Label htmlFor="category" className="text-white">Category</Label>
+                              <Label htmlFor="category" className="text-white">
+                                {L("Category", "ምድብ")}
+                              </Label>
                               <Controller
                                 name="categoryId"
                                 control={control}
                                 render={({ field }) => (
                                   <Select onValueChange={field.onChange} value={field.value || undefined}>
-                                    <SelectTrigger id="category" className="bg-[#662b9e] border-[#932b9e] text-white">
-                                      <SelectValue placeholder="Select Category" />
+                                      <SelectTrigger id="category" className="bg-[#662b9e] border-[#932b9e] text-white">
+                                      <SelectValue placeholder={L("Select Category", "ምድብ ይምረጡ")} />
                                     </SelectTrigger>
                                     <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
                                       {categories.map((category) => (
@@ -441,36 +461,45 @@ export default function RestaurantMenuManagement() {
                               {errors.categoryId && <p className="text-red-400 text-sm">{errors.categoryId.message}</p>}
                             </div>
                             <div className="grid gap-2">
-                              <Label htmlFor="description" className="text-white">Description</Label>
+                              <Label htmlFor="description" className="text-white">
+                                {L("Description", "መግለጫ")}
+                              </Label>
                               <Textarea 
                                 id="description" 
                                 {...register("description")} 
-                                placeholder="Describe the item, its ingredients, flavors, etc." 
-                                className="min-h-[100px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" 
+                                placeholder={L(
+                                  "Describe the item, its ingredients, flavors, etc.",
+                                  "ስለእቃው፣ እቃዎቹ፣ ጣዕሙ እና ሌሎች ይግለጹ።",
+                                )} 
+                                className="min-h-[100px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" 
                               />
                               {errors.description && <p className="text-red-400 text-sm">{errors.description.message}</p>}
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                               <div className="grid gap-2">
-                                <Label htmlFor="price" className="text-white">Price (ETB)</Label>
+                                <Label htmlFor="price" className="text-white">
+                                  {L("Price (ETB)", "ዋጋ (ብር)")}
+                                </Label>
                                 <Input
                                   id="price"
                                   {...register("price", { valueAsNumber: true })}
                                   type="number"
                                   step="0.01"
                                   placeholder="0.00"
-                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                                 />
                                 {errors.price && <p className="text-red-400 text-sm">{errors.price.message}</p>}
                               </div>
                               <div className="grid gap-2">
-                                <Label htmlFor="prepTime" className="text-white">Preparation Time (min)</Label>
+                                <Label htmlFor="prepTime" className="text-white">
+                                  {L("Preparation Time (min)", "የማዘጋጀት ጊዜ (ደቂቃ)")}
+                                </Label>
                                 <Input
                                   id="prepTime"
                                   {...register("preparationTime", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="10"
-                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                                 />
                                 {errors.preparationTime && (
                                   <p className="text-red-400 text-sm">{errors.preparationTime.message}</p>
@@ -478,7 +507,9 @@ export default function RestaurantMenuManagement() {
                               </div>
                             </div>
                             <div className="grid gap-2">
-                              <Label className="text-white">Item Image</Label>
+                              <Label className="text-white">
+                                {L("Item Image", "የእቃ ምስል")}
+                              </Label>
                               <div className="grid gap-4 items-center">
                                 <div className="flex items-center space-x-2">
                                   <div className="relative border rounded-md border-[#932b9e] w-full">
@@ -516,7 +547,9 @@ export default function RestaurantMenuManagement() {
                                         checked={field.value}
                                         onCheckedChange={field.onChange}
                                       />
-                                      <Label htmlFor="isActive" className="cursor-pointer text-white">Active Item</Label>
+                                      <Label htmlFor="isActive" className="cursor-pointer text-white">
+                                        {L("Active Item", "ንቁ እቃ")}
+                                      </Label>
                                     </div>
                                   )}
                                 />
@@ -532,7 +565,9 @@ export default function RestaurantMenuManagement() {
                                         checked={field.value}
                                         onCheckedChange={field.onChange}
                                       />
-                                      <Label htmlFor="isFeatured" className="cursor-pointer text-white">Featured Item</Label>
+                                      <Label htmlFor="isFeatured" className="cursor-pointer text-white">
+                                        {L("Featured Item", "ልዩ እቃ")}
+                                      </Label>
                                     </div>
                                   )}
                                 />
@@ -590,7 +625,7 @@ export default function RestaurantMenuManagement() {
                                     {...register(`requiredStock.${index}.quantity` as const, { valueAsNumber: true })}
                                     type="number"
                                     placeholder="0"
-                                    className="w-full bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                    className="w-full bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                                   />
                                 </div>
                                 <div className="flex items-end pb-1">
@@ -613,7 +648,7 @@ export default function RestaurantMenuManagement() {
                                   {...register("nutritionalInfo.calories", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="0"
-                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                                 />
                               </div>
                               <div className="grid gap-2">
@@ -623,7 +658,7 @@ export default function RestaurantMenuManagement() {
                                   {...register("nutritionalInfo.protein", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="0"
-                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                                 />
                               </div>
                               <div className="grid gap-2">
@@ -633,7 +668,7 @@ export default function RestaurantMenuManagement() {
                                   {...register("nutritionalInfo.carbohydrates", { valueAsNumber: true })}
                                   type="number"
                                   placeholder="0"
-                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                  className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                                 />
                               </div>
                               <div className="grid gap-2">

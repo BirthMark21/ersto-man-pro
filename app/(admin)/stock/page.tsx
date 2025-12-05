@@ -69,6 +69,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import Image from "next/image"
+import { useLocale } from "@/lib/locale-context"
 
 // Types
 type Stock = {
@@ -117,6 +118,9 @@ const purchaseSchema = z.object({
 })
 
 export default function StockManagementPage() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
+
   // State
   const [stocks, setStocks] = useState<Stock[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -175,7 +179,7 @@ export default function StockManagementPage() {
       }
     } catch (error) {
       console.error("Error fetching stocks:", error)
-      toast.error("Failed to fetch stocks")
+      toast.error(L("Failed to fetch stocks", "እቃዎችን ማመጣት አልተሳካም።"))
     } finally {
       setIsLoading(false)
     }
@@ -190,7 +194,7 @@ export default function StockManagementPage() {
       }
     } catch (error) {
       console.error("Error fetching categories:", error)
-      toast.error("Failed to fetch categories")
+      toast.error(L("Failed to fetch categories", "ምድቦችን ማመጣት አልተሳካም።"))
     }
   }
 
@@ -203,7 +207,7 @@ export default function StockManagementPage() {
       }
     } catch (error) {
       console.error("Error fetching purchases:", error)
-      toast.error("Failed to fetch purchases")
+      toast.error(L("Failed to fetch purchases", "ግዢዎችን ማመጣት አልተሳካም።"))
     }
   }
 
@@ -374,16 +378,16 @@ export default function StockManagementPage() {
       })
       const data = await response.json()
       if (data.success) {
-        toast.success("Stock added successfully")
+        toast.success(L("Stock added successfully", "እቃው በተሳካ ሁኔታ ታክሏል።"))
         fetchStocks()
         setIsAddStockOpen(false)
         stockForm.reset()
       } else {
-        toast.error("Error adding stock")
+        toast.error(L("Error adding stock", "እቃ መጨመር አልተሳካም።"))
       }
     } catch (error) {
       console.error("Error adding stock:", error)
-      toast.error("Error adding stock")
+      toast.error(L("Error adding stock", "እቃ መጨመር አልተሳካም።"))
     }
   }
 
@@ -409,17 +413,17 @@ export default function StockManagementPage() {
       })
       const data = await response.json()
       if (data.success) {
-        toast.success("Stock updated successfully")
+        toast.success(L("Stock updated successfully", "እቃው በተሳካ ሁኔታ ተዘምኗል።"))
         fetchStocks()
         setIsAddStockOpen(false)
         setSelectedStock(null)
         stockForm.reset()
       } else {
-        toast.error("Error updating stock")
+        toast.error(L("Error updating stock", "እቃን ማዘመን አልተሳካም።"))
       }
     } catch (error) {
       console.error("Error updating stock:", error)
-      toast.error("Error updating stock")
+      toast.error(L("Error updating stock", "እቃን ማዘመን አልተሳካም።"))
     }
   }
 
@@ -430,14 +434,14 @@ export default function StockManagementPage() {
       })
       const data = await response.json()
       if (data.success) {
-        toast.success("Stock deleted successfully")
+        toast.success(L("Stock deleted successfully", "እቃው በተሳካ ሁኔታ ተሰርዟል።"))
         fetchStocks()
       } else {
-        toast.error("Error deleting stock")
+        toast.error(L("Error deleting stock", "እቃን መሰረዝ አልተሳካም።"))
       }
     } catch (error) {
       console.error("Error deleting stock:", error)
-      toast.error("Error deleting stock")
+      toast.error(L("Error deleting stock", "እቃን መሰረዝ አልተሳካም።"))
     }
   }
 
@@ -492,16 +496,16 @@ export default function StockManagementPage() {
       })
       const data = await response.json()
       if (data.success) {
-        toast.success("Purchase deleted successfully")
+        toast.success(L("Purchase deleted successfully", "ግዢው በተሳካ ሁኔታ ተሰርዟል።"))
         fetchPurchases()
         setIsDeleteWarningOpen(false)
         setPurchaseToDelete(null)
       } else {
-        toast.error("Error deleting purchase")
+        toast.error(L("Error deleting purchase", "ግዢን መሰረዝ አልተሳካም።"))
       }
     } catch (error) {
       console.error("Error deleting purchase:", error)
-      toast.error("Error deleting purchase")
+      toast.error(L("Error deleting purchase", "ግዢን መሰረዝ አልተሳካም።"))
     }
   }
 
@@ -512,15 +516,17 @@ export default function StockManagementPage() {
         <CardHeader>
           <CardTitle className="text-2xl font-bold flex items-center">
             <Package className="mr-2 h-6 w-6" />
-            Stock Management
+            {L("Stock Management", "የእቃ አስተዳደር")}
           </CardTitle>
-          <CardDescription>Manage your inventory and purchases with ease</CardDescription>
+          <CardDescription>
+            {L("Manage your inventory and purchases with ease", "የእቃ ማከማቻዎንና ግዢዎችዎን በቀላሉ ያስተዳድሩ")}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col md:flex-row justify-between mb-4 space-y-4 md:space-y-0 md:space-x-4">
             <div className="flex items-center space-x-2">
               <Input
-                placeholder="Search stocks..."
+                placeholder={L("Search stocks...", "እቃዎችን ይፈልጉ...")}
                 value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
                 onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
                 className="max-w-sm"
@@ -529,13 +535,15 @@ export default function StockManagementPage() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="ml-auto">
-                    <Filter className="mr-2 h-4 w-4" /> Filter
+                    <Filter className="mr-2 h-4 w-4" /> {L("Filter", "ማጣሪያ")}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
+                  <DropdownMenuLabel>{L("Filter by Category", "በምድብ መለያየት")}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setSelectedCategory(null)}>All Categories</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedCategory(null)}>
+                    {L("All Categories", "ሁሉም ምድቦች")}
+                  </DropdownMenuItem>
                   {categories.map((category) => (
                     <DropdownMenuItem key={category._id} onClick={() => setSelectedCategory(category._id)}>
                       {category.name}
@@ -546,7 +554,7 @@ export default function StockManagementPage() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="ml-auto">
-                    <ChevronDown className="ml-2 h-4 w-4" /> Columns
+                    <ChevronDown className="ml-2 h-4 w-4" /> {L("Columns", "አምዶች")}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -578,14 +586,18 @@ export default function StockManagementPage() {
               <Dialog open={isAddStockOpen} onOpenChange={setIsAddStockOpen}>
                 <DialogTrigger asChild>
                   <Button>
-                    <Plus className="mr-2 h-4 w-4" /> Add Stock
+                    <Plus className="mr-2 h-4 w-4" /> {L("Add Stock", "እቃ ያክሉ")}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-[425px] bg-[#662b9e] border-2 border-[#932b9e] text-white">
                   <DialogHeader>
-                    <DialogTitle className="text-white">{selectedStock ? "Edit Stock" : "Add New Stock"}</DialogTitle>
+                    <DialogTitle className="text-white">
+                      {selectedStock ? L("Edit Stock", "እቃን ያርትዑ") : L("Add New Stock", "አዲስ እቃ ያክሉ")}
+                    </DialogTitle>
                     <DialogDescription className="text-white/80">
-                      {selectedStock ? "Edit the details of the selected stock." : "Add a new stock to your inventory."}
+                      {selectedStock
+                        ? L("Edit the details of the selected stock.", "የተመረጠውን እቃ ዝርዝር ያርትዑ።")
+                        : L("Add a new stock to your inventory.", "ወደ እቃ ማከማቻዎ አዲስ እቃ ያክሉ።")}
                     </DialogDescription>
                   </DialogHeader>
                   <Form {...stockForm}>
@@ -598,9 +610,15 @@ export default function StockManagementPage() {
                         name="name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white">Name</FormLabel>
+                            <FormLabel className="text-white">
+                              {L("Name", "ስም")}
+                            </FormLabel>
                             <FormControl>
-                              <Input {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+                              <Input
+                                {...field}
+                                placeholder={L("Enter stock name", "የእቃውን ስም ያስገቡ")}
+                                className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -611,11 +629,13 @@ export default function StockManagementPage() {
                         name="categoryId"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white">Category</FormLabel>
+                            <FormLabel className="text-white">
+                              {L("Category", "ምድብ")}
+                            </FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
                                 <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
-                                  <SelectValue placeholder="Select a category" />
+                                  <SelectValue placeholder={L("Select a category", "ምድብ ይምረጡ")} />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
@@ -635,11 +655,13 @@ export default function StockManagementPage() {
                         name="unit"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white">Unit</FormLabel>
+                            <FormLabel className="text-white">
+                              {L("Unit", "መለኪያ")}
+                            </FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
                                 <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
-                                  <SelectValue placeholder="Select a unit" />
+                                  <SelectValue placeholder={L("Select a unit", "መለኪያ ይምረጡ")} />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
@@ -661,17 +683,25 @@ export default function StockManagementPage() {
                         name="minimumStock"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white">Minimum Stock</FormLabel>
+                            <FormLabel className="text-white">
+                              {L("Minimum Stock", "ዝቅተኛ እቃ")}
+                            </FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
                                 {...field}
-                                value={isNaN(field.value) ? "" : field.value}
+                                value={field.value === 0 || isNaN(field.value) ? "" : field.value}
                                 onChange={(e) => {
-                                  const value = e.target.value === "" ? 0 : Number.parseInt(e.target.value, 10)
+                                  // allow empty string so placeholder stays visible until user types
+                                  if (e.target.value === "") {
+                                    field.onChange(0)
+                                    return
+                                  }
+                                  const value = Number.parseInt(e.target.value, 10)
                                   field.onChange(isNaN(value) ? 0 : value)
                                 }}
-                                className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                placeholder={L("Enter minimum quantity", "ዝቅተኛ መጠን ያስገቡ")}
+                                className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                               />
                             </FormControl>
                             <FormMessage />
@@ -683,24 +713,33 @@ export default function StockManagementPage() {
                         name="currentStock"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-white">Current Stock</FormLabel>
+                            <FormLabel className="text-white">
+                              {L("Current Stock", "የአሁኑ እቃ")}
+                            </FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
                                 {...field}
-                                value={isNaN(field.value) ? "" : field.value}
+                                value={field.value === 0 || isNaN(field.value) ? "" : field.value}
                                 onChange={(e) => {
-                                  const value = e.target.value === "" ? 0 : Number.parseInt(e.target.value, 10)
+                                  if (e.target.value === "") {
+                                    field.onChange(0)
+                                    return
+                                  }
+                                  const value = Number.parseInt(e.target.value, 10)
                                   field.onChange(isNaN(value) ? 0 : value)
                                 }}
-                                className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                                placeholder={L("Enter current quantity", "የአሁኑን መጠን ያስገቡ")}
+                                className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                               />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                      <Button type="submit">{selectedStock ? "Update Stock" : "Add Stock"}</Button>
+                      <Button type="submit">
+                        {selectedStock ? L("Update Stock", "እቃን ያዘምኑ") : L("Add Stock", "እቃ ያክሉ")}
+                      </Button>
                     </form>
                   </Form>
                 </DialogContent>
@@ -744,7 +783,9 @@ export default function StockManagementPage() {
                       <Badge
                         variant={row.original.currentStock > row.original.minimumStock ? "success" : "destructive"}
                       >
-                        {row.original.currentStock > row.original.minimumStock ? "In Stock" : "Low Stock"}
+                        {row.original.currentStock > row.original.minimumStock
+                          ? L("In Stock", "በመጠኑ አለ")
+                          : L("Low Stock", "ዝቅተኛ እቃ")}
                       </Badge>
                     </div>
                   </div>
@@ -875,7 +916,7 @@ export default function StockManagementPage() {
                   <FormItem>
                     <FormLabel className="text-white">Purchase Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+                      <Input type="date" {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -896,7 +937,7 @@ export default function StockManagementPage() {
                           const value = e.target.value === "" ? 0 : Number.parseInt(e.target.value, 10)
                           field.onChange(isNaN(value) ? 0 : value)
                         }}
-                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                       />
                     </FormControl>
                     <FormMessage />
@@ -919,7 +960,7 @@ export default function StockManagementPage() {
                           const value = e.target.value === "" ? 0 : Number.parseFloat(e.target.value)
                           field.onChange(isNaN(value) ? 0 : value)
                         }}
-                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                        className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                       />
                     </FormControl>
                     <FormMessage />
@@ -933,7 +974,7 @@ export default function StockManagementPage() {
                   <FormItem>
                     <FormLabel className="text-white">Supplier</FormLabel>
                     <FormControl>
-                      <Input {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+                      <Input {...field} className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -958,59 +999,61 @@ export default function StockManagementPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <h3 className="text-lg font-semibold flex items-center text-white">
-                      <Package className="mr-2 h-5 w-5" /> Name
+                      <Package className="mr-2 h-5 w-5" /> {L("Name", "ስም")}
                     </h3>
                     <p className="text-white/90">{selectedStock.name}</p>
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold flex items-center text-white">
-                      <Filter className="mr-2 h-5 w-5" /> Category
+                      <Filter className="mr-2 h-5 w-5" /> {L("Category", "ምድብ")}
                     </h3>
                     <p className="text-white/90">{categories.find((cat) => cat._id === selectedStock.categoryId)?.name || "Unknown"}</p>
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold flex items-center text-white">
-                      <DollarSign className="mr-2 h-5 w-5" /> Unit
+                      <DollarSign className="mr-2 h-5 w-5" /> {L("Unit", "መለኪያ")}
                     </h3>
                     <p className="text-white/90">{selectedStock.unit}</p>
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold flex items-center text-white">
-                      <BarChart2 className="mr-2 h-5 w-5" /> Minimum Stock
+                      <BarChart2 className="mr-2 h-5 w-5" /> {L("Minimum Stock", "ዝቅተኛ እቃ")}
                     </h3>
                     <p className="text-white/90">{selectedStock.minimumStock}</p>
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold flex items-center text-white">
-                      <ShoppingCart className="mr-2 h-5 w-5" /> Current Stock
+                      <ShoppingCart className="mr-2 h-5 w-5" /> {L("Current Stock", "የአሁኑ እቃ")}
                     </h3>
                     <p className="text-white/90">{selectedStock.currentStock}</p>
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold flex items-center text-white">
-                      <AlertTriangle className="mr-2 h-5 w-5" /> Status
+                      <AlertTriangle className="mr-2 h-5 w-5" /> {L("Status", "ሁኔታ")}
                     </h3>
                     <Badge
                       variant={selectedStock.currentStock > selectedStock.minimumStock ? "success" : "destructive"}
                     >
-                      {selectedStock.currentStock > selectedStock.minimumStock ? "In Stock" : "Low Stock"}
+                      {selectedStock.currentStock > selectedStock.minimumStock
+                        ? L("In Stock", "በመጠኑ አለ")
+                        : L("Low Stock", "ዝቅተኛ እቃ")}
                     </Badge>
                   </div>
                 </div>
                 <div>
                   <h3 className="text-xl font-semibold mb-2 flex items-center text-white">
-                    <TrendingUp className="mr-2 h-6 w-6" /> Purchase History
+                    <TrendingUp className="mr-2 h-6 w-6" /> {L("Purchase History", "የግዢ ታሪክ")}
                   </h3>
                   <Table className="bg-[#932b9e] text-white">
                     <TableHeader className="bg-[#662b9e]">
                       <TableRow className="border-[#662b9e]">
-                        <TableHead className="text-white">Date</TableHead>
-                        <TableHead className="text-white">Quantity</TableHead>
-                        <TableHead className="text-white">Unit Price (ETB)</TableHead>
-                        <TableHead className="text-white">Price Change</TableHead>
-                        <TableHead className="text-white">Supplier</TableHead>
-                        <TableHead className="text-white">Total (ETB)</TableHead>
-                        <TableHead className="text-white">Actions</TableHead>
+                        <TableHead className="text-white">{L("Date", "ቀን")}</TableHead>
+                        <TableHead className="text-white">{L("Quantity", "ብዛት")}</TableHead>
+                        <TableHead className="text-white">{L("Unit Price (ETB)", "የእያንዳንዱ ዋጋ (ብር)")}</TableHead>
+                        <TableHead className="text-white">{L("Price Change", "የዋጋ ለውጥ")}</TableHead>
+                        <TableHead className="text-white">{L("Supplier", "አቅራቢ")}</TableHead>
+                        <TableHead className="text-white">{L("Total (ETB)", "ጠቅላላ (ብር)")}</TableHead>
+                        <TableHead className="text-white">{L("Actions", "ተግባራት")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

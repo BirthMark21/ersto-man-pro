@@ -51,6 +51,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { useLocale } from "@/lib/locale-context"
 
 interface MenuItem {
   _id: string
@@ -62,6 +63,9 @@ interface MenuItem {
   preparationTime: number
   calories: number
   tags: string[]
+  // Optional localized fields
+  name_am?: string
+  description_am?: string
 }
 
 interface Category {
@@ -69,6 +73,8 @@ interface Category {
   name: string
   type: string
   imageUrl: string
+  // Optional localized name
+  name_am?: string
 }
 
 interface CartItem extends MenuItem {
@@ -202,8 +208,12 @@ const MenuItemComponent = lazy(() => {
             
             <CardContent className="p-2 sm:p-3 flex flex-col gap-1 sm:gap-2 h-full">
               <div className="space-y-0.5 flex-grow">
-                <h3 className="font-medium text-xs sm:text-sm line-clamp-1 text-white group-hover:text-white transition-colors">{item.name}</h3>
-                <p className="text-[10px] sm:text-xs text-white/80 line-clamp-1 sm:line-clamp-2">{item.description}</p>
+                <h3 className="font-medium text-xs sm:text-sm line-clamp-1 text-white group-hover:text-white transition-colors">
+                  {item.name}
+                </h3>
+                <p className="text-[10px] sm:text-xs text-white/80 line-clamp-1 sm:line-clamp-2">
+                  {item.description}
+                </p>
               </div>
 
               <div className="flex items-center justify-between mt-auto pt-1">
@@ -274,6 +284,8 @@ const MenuItemFallback = () => (
 
 export default function OrderPage() {
   const router = useRouter()
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
   const [categories, setCategories] = useState<Category[]>([])
   const [items, setItems] = useState<MenuItem[]>([])
   const [waiters, setWaiters] = useState<Waiter[]>([])
@@ -403,9 +415,14 @@ export default function OrderPage() {
       } catch (error) {
         console.error("Error fetching POS data:", error)
         if ((error as any)?.name === "AbortError") {
-          toast.error("Loading menu data is taking too long. Please check your connection or try again.")
+          toast.error(
+            L(
+              "Loading menu data is taking too long. Please check your connection or try again.",
+              "የምናሌ መረጃው ለመጫን ብዙ ጊዜ እየወሰደ ነው። እባክዎ አገናኙን ያረጋግጡ ወይም ዳግም ይሞክሩ።"
+            )
+          )
         } else {
-          toast.error("Failed to load menu data")
+          toast.error(L("Failed to load menu data", "የምናሌ መረጃውን መጫን አልተሳካም።"))
         }
       } finally {
         setIsLoading(false)
@@ -419,17 +436,18 @@ export default function OrderPage() {
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
       const matchesCategory = selectedCategory === "all" || item.categoryId === selectedCategory
-      const matchesSearch = item.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+      const baseName = locale === "am" ? item.name_am || item.name : item.name
+      const matchesSearch = baseName.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
       return matchesCategory && matchesSearch
     })
-  }, [items, selectedCategory, debouncedSearchQuery])
+  }, [items, selectedCategory, debouncedSearchQuery, locale])
 
   const addToCart = useCallback((item: MenuItem) => {
     // Check for insufficient stock (simulated check)
     const insufficientStock = Math.random() < 0.1; // 10% chance of insufficient stock for demo
     
-    if (insufficientStock) {
-      toast.error(`Sorry, ${item.name} is out of stock!`, {
+        if (insufficientStock) {
+      toast.error(L(`Sorry, ${item.name} is out of stock!`, `ይቅርታ፣ ${item.name} ከመጠኑ ተጠናቋል።`), {
         icon: "❌",
         style: {
           borderRadius: "10px",
@@ -501,7 +519,7 @@ export default function OrderPage() {
 
   const handlePlaceOrder = async () => {
     if (!selectedWaiter || !tableNumber || cart.length === 0) {
-      toast.error("Please fill in all required fields")
+      toast.error(L("Please fill in all required fields", "እባክዎ አስፈላጊ ሁሉንም መስኮች ይሙሉ።"))
       return
     }
 
@@ -524,7 +542,7 @@ export default function OrderPage() {
       isActive: true,
     }
 
-    const orderToast = toast.loading("Placing your order...")
+    const orderToast = toast.loading(L("Placing your order...", "ትእዛዝዎን በመላክ ላይ..."))
 
     try {
       const response = await fetch("/api/order", {
@@ -538,7 +556,7 @@ export default function OrderPage() {
       const responseData = await response.json()
 
       if (response.ok) {
-        toast.success("Order placed successfully!", { id: orderToast })
+        toast.success(L("Order placed successfully!", "ትእዛዙ በተሳካ ሁኔታ ተቀብሏል!"), { id: orderToast })
         setCart([])
         setOrderNumber(`ORD-${Date.now()}`)
         router.refresh()
@@ -549,20 +567,24 @@ export default function OrderPage() {
           setOrderProgress(progress)
           if (progress >= 100) {
             clearInterval(interval)
-            toast.success("Your order is ready!")
+            toast.success(L("Your order is ready!", "ትእዛዙ ዝግጁ ነው!"))
           }
         }, 1000)
       } else {
         if (responseData.message?.includes("Insufficient stock")) {
           setInsufficientStockItem(responseData.message.split(":")[1].trim())
-          toast.error(`Insufficient stock for ${responseData.message.split(":")[1].trim()}`, { id: orderToast })
+          const itemName = responseData.message.split(":")[1].trim()
+          toast.error(
+            L(`Insufficient stock for ${itemName}`, `ለ ${itemName} በቂ እቃ የለም።`),
+            { id: orderToast }
+          )
         } else {
-          throw new Error(responseData.message || "Failed to place order")
+          throw new Error(responseData.message || L("Failed to place order", "ትእዛዙን መላክ አልተሳካም።"))
         }
       }
     } catch (error) {
       console.error("Error placing order:", error)
-      toast.error("Failed to place order", { id: orderToast })
+      toast.error(L("Failed to place order", "ትእዛዙን መላክ አልተሳካም።"), { id: orderToast })
     }
   }
 
@@ -583,10 +605,12 @@ export default function OrderPage() {
 
           </div>
           <h2 className="text-xl sm:text-2xl font-semibold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-            Preparing your gourmet experience...
+            {L("Preparing your gourmet experience...", "የተሻለ ምግብ ተሞክሮዎን እያዘጋጀ ነው...")}
           </h2>
           <Progress value={33} className="w-full mx-auto h-2" />
-          <p className="text-sm text-muted-foreground">Loading menu items and categories</p>
+          <p className="text-sm text-muted-foreground">
+            {L("Loading menu items and categories", "የምናሌ እቃዎችንና ምድቦችን በመጫን ላይ")}
+          </p>
         </motion.div>
       </div>
     )
@@ -607,30 +631,34 @@ export default function OrderPage() {
                 className="rounded-full shrink-0 h-8 w-8"
             >
                 <ArrowLeft className="w-4 h-4" />
-                <span className="sr-only">Go back</span>
+                <span className="sr-only">{L("Go back", "መመለስ")}</span>
             </Button>
               
             <div>
-                <h1 className="text-base sm:text-lg font-bold">POS System</h1>
-                <p className="text-[10px] sm:text-xs text-muted-foreground">Create and manage orders</p>
+                <h1 className="text-base sm:text-lg font-bold">
+                  {L("POS System", "የሽያጭ ስርዓት (POS)")}
+                </h1>
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
+                  {L("Create and manage orders", "ትእዛዞችን መፍጠርና ማስተዳደር")}
+                </p>
             </div>
           </div>
             
             <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap order-3 sm:order-2 w-full sm:w-auto mt-2 sm:mt-0">
             <Select value={tableNumber} onValueChange={setTableNumber}>
                 <SelectTrigger className="w-[90px] sm:w-[110px] lg:w-[130px] bg-background/70 text-xs h-8">
-                  <SelectValue placeholder="Table #" />
+                  <SelectValue placeholder={L("Table #", "ጠረጴዛ #")} />
                 </SelectTrigger>
                 <SelectContent>
                   {tables.length === 0 ? (
                     <SelectItem value="" disabled>
-                      No tables
+                      {L("No tables", "ጠረጴዛ የለም")}
                     </SelectItem>
                   ) : (
                     tables.map((table) => (
                       <SelectItem key={table._id} value={String(table.tableNumber)}>
-                        Table {table.tableNumber}
-                        {table.name ? ` - ${table.name}` : ""}
+                        {L("Table", "ጠረጴዛ")} {table.tableNumber}
+                        {table.name ? ` - ${locale === "am" && table.name_am ? table.name_am : table.name}` : ""}
                       </SelectItem>
                     ))
                   )}
@@ -639,7 +667,7 @@ export default function OrderPage() {
               
             <Select value={selectedWaiter} onValueChange={setSelectedWaiter}>
                 <SelectTrigger className="w-[calc(100%-80px-8px)] sm:w-[130px] lg:w-[150px] bg-background/70 text-xs h-8">
-                  <SelectValue placeholder="Select Server" />
+                  <SelectValue placeholder={L("Select Server", "አገልጋይ ይምረጡ")} />
               </SelectTrigger>
               <SelectContent>
                 {waiters.map((waiter) => (

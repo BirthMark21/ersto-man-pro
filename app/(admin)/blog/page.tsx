@@ -237,14 +237,14 @@ function BlogManagement() {
 
     return (
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Input name="title" value={formData.title} onChange={handleChange} placeholder="Title" required className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+        <Input name="title" value={formData.title} onChange={handleChange} placeholder="Title" required className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" />
         <Textarea
           name="content"
           value={formData.content}
           onChange={handleChange}
           placeholder="Content"
           required
-          className="min-h-[200px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+          className="min-h-[200px] bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
         />
         <Select value={formData.category} onValueChange={handleCategoryChange}>
           <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
@@ -263,14 +263,14 @@ function BlogManagement() {
           value={formData.tags.join(", ")}
           onChange={handleTagChange}
           placeholder="Tags (comma-separated)"
-          className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+          className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
         />
         <Input
           name="publishedAt"
           type="datetime-local"
           value={formData.publishedAt.slice(0, 16)}
           onChange={handleChange}
-          className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+          className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
         />
         <div className="flex items-center space-x-2">
           <Checkbox

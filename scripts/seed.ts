@@ -137,6 +137,14 @@ async function seedDatabase() {
         createdAt: new Date(),
         updatedAt: new Date(),
       },
+      {
+        name: "Fruits and Vegetables",
+        description: "Fresh fruits and vegetable dishes",
+        type: "FOOD",
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
     ];
     
     // Check for existing categories
@@ -161,15 +169,15 @@ async function seedDatabase() {
       categoryIds = itemCategories.map(cat => categoryMap.get(cat.name)).filter(id => id !== undefined);
     }
     
-    // Ensure we have exactly 5 category IDs
-    if (categoryIds.length < 5) {
-      const allCategories = await db.collection("itemcategories").find({}).limit(5).toArray();
+    // Ensure we have at least 6 category IDs
+    if (categoryIds.length < 6) {
+      const allCategories = await db.collection("itemcategories").find({}).limit(6).toArray();
       categoryIds = allCategories.map(c => c._id);
     }
     
     // Validate we have enough category IDs
-    if (categoryIds.length < 5) {
-      throw new Error(`Not enough category IDs. Expected 5, got ${categoryIds.length}`);
+    if (categoryIds.length < 6) {
+      throw new Error(`Not enough category IDs. Expected 6, got ${categoryIds.length}`);
     }
     
     // Log category IDs for debugging
@@ -314,16 +322,37 @@ async function seedDatabase() {
     
     // Check for existing stocks
     const existingStocks = await db.collection("stocks").find({}).toArray();
-    const existingStockNames = new Set(existingStocks.map(s => s.name));
-    const newStocks = stocks.filter(s => !existingStockNames.has(s.name));
+    const existingStockMap = new Map(existingStocks.map(s => [s.name, s._id]));
+    const newStocks = stocks.filter(s => !existingStockMap.has(s.name));
     
     let stockIds: any[] = [];
+    
+    // Insert new stocks if any
     if (newStocks.length > 0) {
       const stockResults = await db.collection("stocks").insertMany(newStocks);
-      stockIds = Object.values(stockResults.insertedIds);
+      const newStockIds = Object.values(stockResults.insertedIds);
       console.log(`✅ Created ${newStocks.length} new stocks (${stocks.length - newStocks.length} already existed)`);
+      
+      // Create a map of new stocks by name to their IDs
+      const newStockMap = new Map(newStocks.map((s, idx) => [s.name, newStockIds[idx]]));
+      
+      // Combine existing and new stocks in the correct order
+      stockIds = stocks.map(stock => {
+        if (existingStockMap.has(stock.name)) {
+          return existingStockMap.get(stock.name);
+        } else {
+          return newStockMap.get(stock.name);
+        }
+      }).filter(id => id !== undefined);
     } else {
       console.log(`⚠️  All ${stocks.length} stocks already exist, using existing ones`);
+      // Get all stocks in the order we need them
+      stockIds = stocks.map(stock => existingStockMap.get(stock.name)).filter(id => id !== undefined);
+    }
+    
+    // Ensure we have exactly 5 stock IDs
+    if (stockIds.length < 5) {
+      // If we still don't have 5, get any 5 stocks from database
       const allStocks = await db.collection("stocks").find({}).limit(5).toArray();
       stockIds = allStocks.map(s => s._id);
     }
@@ -334,8 +363,8 @@ async function seedDatabase() {
     console.log("\n🍽️ Seeding Items...");
     
     // Validate categoryIds before creating items
-    if (!categoryIds || categoryIds.length < 5) {
-      throw new Error(`Invalid categoryIds. Expected 5, got ${categoryIds?.length || 0}. Category IDs: ${categoryIds?.map(id => id?.toString()).join(', ') || 'none'}`);
+    if (!categoryIds || categoryIds.length < 6) {
+      throw new Error(`Invalid categoryIds. Expected 6, got ${categoryIds?.length || 0}. Category IDs: ${categoryIds?.map(id => id?.toString()).join(', ') || 'none'}`);
     }
     
     // Validate stockIds before creating items
@@ -430,21 +459,138 @@ async function seedDatabase() {
         createdAt: new Date(),
         updatedAt: new Date(),
       },
+      {
+        name: "Fresh Fruit Salad",
+        description: "Mixed seasonal fruits with honey dressing",
+        categoryId: categoryIds[5].toString(), // Fruits and Vegetables
+        price: 95,
+        requiredStock: [
+          { stockId: stockIds[0].toString(), quantity: 0.3 }, // Tomatoes (used as fruit)
+        ],
+        nutritionalInfo: {
+          calories: 120,
+          protein: 2,
+          carbohydrates: 28,
+          fat: 0.5,
+        },
+        preparationTime: 8,
+        isActive: true,
+        isFeatured: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        name: "Vegetable Stir Fry",
+        description: "Fresh mixed vegetables stir-fried with garlic and soy sauce",
+        categoryId: categoryIds[5].toString(), // Fruits and Vegetables
+        price: 110,
+        requiredStock: [
+          { stockId: stockIds[0].toString(), quantity: 0.4 }, // Tomatoes
+        ],
+        nutritionalInfo: {
+          calories: 150,
+          protein: 5,
+          carbohydrates: 20,
+          fat: 6,
+        },
+        preparationTime: 12,
+        isActive: true,
+        isFeatured: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        name: "Avocado Toast",
+        description: "Smashed avocado on toasted bread with lemon and herbs",
+        categoryId: categoryIds[5].toString(), // Fruits and Vegetables
+        price: 85,
+        requiredStock: [],
+        nutritionalInfo: {
+          calories: 280,
+          protein: 8,
+          carbohydrates: 25,
+          fat: 18,
+        },
+        preparationTime: 10,
+        isActive: true,
+        isFeatured: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        name: "Fresh Orange Juice",
+        description: "Freshly squeezed orange juice, served chilled",
+        categoryId: categoryIds[5].toString(), // Fruits and Vegetables
+        price: 55,
+        requiredStock: [],
+        nutritionalInfo: {
+          calories: 110,
+          protein: 2,
+          carbohydrates: 26,
+          fat: 0.5,
+        },
+        preparationTime: 5,
+        isActive: true,
+        isFeatured: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        name: "Garden Salad",
+        description: "Mixed greens with cucumber, carrots, and cherry tomatoes",
+        categoryId: categoryIds[5].toString(), // Fruits and Vegetables
+        price: 75,
+        requiredStock: [
+          { stockId: stockIds[0].toString(), quantity: 0.25 }, // Tomatoes
+        ],
+        nutritionalInfo: {
+          calories: 90,
+          protein: 3,
+          carbohydrates: 15,
+          fat: 2,
+        },
+        preparationTime: 7,
+        isActive: true,
+        isFeatured: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
     ];
     
     // Check for existing items
     const existingItems = await db.collection("items").find({}).toArray();
-    const existingItemNames = new Set(existingItems.map(i => i.name));
-    const newItems = items.filter(i => !existingItemNames.has(i.name));
+    const existingItemMap = new Map(existingItems.map(i => [i.name, i._id]));
+    const newItems = items.filter(i => !existingItemMap.has(i.name));
     
     let itemIds: any[] = [];
+    
+    // Insert new items if any
     if (newItems.length > 0) {
       const itemResults = await db.collection("items").insertMany(newItems);
-      itemIds = Object.values(itemResults.insertedIds);
+      const newItemIds = Object.values(itemResults.insertedIds);
       console.log(`✅ Created ${newItems.length} new items (${items.length - newItems.length} already existed)`);
+      
+      // Create a map of new items by name to their IDs
+      const newItemMap = new Map(newItems.map((item, idx) => [item.name, newItemIds[idx]]));
+      
+      // Combine existing and new items in the correct order
+      itemIds = items.map(item => {
+        if (existingItemMap.has(item.name)) {
+          return existingItemMap.get(item.name);
+        } else {
+          return newItemMap.get(item.name);
+        }
+      }).filter(id => id !== undefined);
     } else {
       console.log(`⚠️  All ${items.length} items already exist, using existing ones`);
-      const allItems = await db.collection("items").find({}).limit(5).toArray();
+      // Get all items in the order we need them
+      itemIds = items.map(item => existingItemMap.get(item.name)).filter(id => id !== undefined);
+    }
+    
+    // Ensure we have at least 10 item IDs (5 original + 5 new)
+    if (itemIds.length < 10) {
+      // If we still don't have 10, get any 10 items from database
+      const allItems = await db.collection("items").find({}).limit(10).toArray();
       itemIds = allItems.map(i => i._id);
     }
     
@@ -489,17 +635,38 @@ async function seedDatabase() {
     
     // Check for existing waitresses
     const existingWaitresses = await db.collection("waitresses").find({}).toArray();
-    const existingWaitressPhones = new Set(existingWaitresses.map(w => w.phone));
-    const newWaitresses = waitresses.filter(w => !existingWaitressPhones.has(w.phone));
+    const existingWaitressMap = new Map(existingWaitresses.map(w => [w.phone, w._id]));
+    const newWaitresses = waitresses.filter(w => !existingWaitressMap.has(w.phone));
     
     let waitressIds: any[] = [];
+    
+    // Insert new waitresses if any
     if (newWaitresses.length > 0) {
       const waitressResults = await db.collection("waitresses").insertMany(newWaitresses);
-      waitressIds = Object.values(waitressResults.insertedIds);
+      const newWaitressIds = Object.values(waitressResults.insertedIds);
       console.log(`✅ Created ${newWaitresses.length} new waitresses (${waitresses.length - newWaitresses.length} already existed)`);
+      
+      // Create a map of new waitresses by phone to their IDs
+      const newWaitressMap = new Map(newWaitresses.map((w, idx) => [w.phone, newWaitressIds[idx]]));
+      
+      // Combine existing and new waitresses in the correct order
+      waitressIds = waitresses.map(waitress => {
+        if (existingWaitressMap.has(waitress.phone)) {
+          return existingWaitressMap.get(waitress.phone);
+        } else {
+          return newWaitressMap.get(waitress.phone);
+        }
+      }).filter(id => id !== undefined);
     } else {
       console.log(`⚠️  All ${waitresses.length} waitresses already exist, using existing ones`);
-      const allWaitresses = await db.collection("waitresses").find({}).limit(5).toArray();
+      // Get all waitresses in the order we need them
+      waitressIds = waitresses.map(waitress => existingWaitressMap.get(waitress.phone)).filter(id => id !== undefined);
+    }
+    
+    // Ensure we have at least 4 waitress IDs
+    if (waitressIds.length < 4) {
+      // If we still don't have 4, get any 4 waitresses from database
+      const allWaitresses = await db.collection("waitresses").find({}).limit(4).toArray();
       waitressIds = allWaitresses.map(w => w._id);
     }
     
@@ -522,18 +689,18 @@ async function seedDatabase() {
             status: "SERVED",
           },
           {
-            itemId: itemIds[5].toString(),
+            itemId: itemIds[4].toString(), // Coca Cola
             quantity: 2,
-            unitPrice: 40,
-            subtotal: 80,
+            unitPrice: 30,
+            subtotal: 60,
             status: "SERVED",
           },
         ],
         status: "COMPLETED",
-        totalAmount: 580,
+        totalAmount: 560,
         discount: 0,
-        tax: 87,
-        finalAmount: 667,
+        tax: 84,
+        finalAmount: 644,
         paymentMethod: "CARD",
         isActive: true,
         createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
@@ -585,18 +752,18 @@ async function seedDatabase() {
             status: "PENDING",
           },
           {
-            itemId: itemIds[5].toString(),
+            itemId: itemIds[4].toString(), // Coca Cola
             quantity: 1,
-            unitPrice: 40,
-            subtotal: 40,
+            unitPrice: 30,
+            subtotal: 30,
             status: "PENDING",
           },
         ],
         status: "PENDING",
-        totalAmount: 190,
+        totalAmount: 180,
         discount: 0,
-        tax: 28.5,
-        finalAmount: 218.5,
+        tax: 27,
+        finalAmount: 207,
         paymentMethod: "MOBILE_PAYMENT",
         isActive: true,
         createdAt: new Date(),
@@ -637,7 +804,7 @@ async function seedDatabase() {
       {
         orderNumber: "ORD-005",
         tableNumber: "T-12",
-        waiterId: waitressIds[4].toString(),
+        waiterId: waitressIds[3].toString(), // Use last waitress (Lisa Anderson)
         numberOfGuests: 2,
         items: [
           {
@@ -808,18 +975,18 @@ async function seedDatabase() {
             status: "CONFIRMED",
           },
           {
-            itemId: itemIds[5].toString(),
+            itemId: itemIds[4].toString(), // Coca Cola
             quantity: 2,
-            unitPrice: 40,
-            subtotal: 80,
+            unitPrice: 30,
+            subtotal: 60,
             status: "CONFIRMED",
           },
         ],
         status: "CONFIRMED",
-        totalAmount: 330,
+        totalAmount: 310,
         discount: 0,
-        tax: 49.5,
-        finalAmount: 379.5,
+        tax: 46.5,
+        finalAmount: 356.5,
         paymentMethod: "CARD",
         isActive: true,
         createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3 hours ago

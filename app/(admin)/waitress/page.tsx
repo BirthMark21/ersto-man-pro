@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Toaster, toast } from "react-hot-toast"
 import { Loader2, Plus, Search, Edit, Trash, User, Phone, Clock, CheckCircle, XCircle } from "lucide-react"
+import { useLocale } from "@/lib/locale-context"
 
 // Interfaces
 interface Waitress {
@@ -92,6 +93,8 @@ async function deleteWaitress(id: string): Promise<void> {
 
 // Main Component
 export default function WaitressManagement() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
   const [waitresses, setWaitresses] = useState<Waitress[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -111,7 +114,7 @@ export default function WaitressManagement() {
       const data = await fetchWaitresses()
       setWaitresses(data)
     } catch (error) {
-      toast.error("Failed to load waitresses")
+      toast.error(L("Failed to load waitresses", "አገልጋዮችን ማመጣት አልተሳካም።"))
     } finally {
       setLoading(false)
     }
@@ -130,11 +133,11 @@ export default function WaitressManagement() {
     try {
       const newWaitress = await addWaitress(waitress)
       setWaitresses([...waitresses, newWaitress])
-      toast.success("Waitress added successfully")
+      toast.success(L("Waitress added successfully", "አገልጋይ በተሳካ ሁኔታ ታክሏል።"))
       setIsDialogOpen(false)
       setEditingWaitress(null)
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to add waitress"
+      const errorMessage = error instanceof Error ? error.message : L("Failed to add waitress", "አገልጋይን መጨመር አልተሳካም።")
       toast.error(errorMessage)
     }
   }
@@ -144,11 +147,12 @@ export default function WaitressManagement() {
       const updated = await updateWaitress(id, updatedWaitress)
       // Merge with existing waitress data to preserve all fields
       setWaitresses(waitresses.map((w) => (w._id === id ? { ...w, ...updated } : w)))
-      toast.success("Waitress updated successfully")
+      toast.success(L("Waitress updated successfully", "አገልጋይ በተሳካ ሁኔታ ተዘምኗል።"))
       setIsDialogOpen(false)
       setEditingWaitress(null)
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to update waitress"
+      const errorMessage =
+        error instanceof Error ? error.message : L("Failed to update waitress", "አገልጋይን ማዘመን አልተሳካም።")
       toast.error(errorMessage)
     }
   }
@@ -157,23 +161,39 @@ export default function WaitressManagement() {
     try {
       await deleteWaitress(id)
       setWaitresses(waitresses.filter((w) => w._id !== id))
-      toast.success("Waitress deleted successfully")
+      toast.success(L("Waitress deleted successfully", "አገልጋይ በተሳካ ሁኔታ ተሰርዟል።"))
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to delete waitress"
+      const errorMessage =
+        error instanceof Error ? error.message : L("Failed to delete waitress", "አገልጋይን መሰረዝ አልተሳካም።")
       toast.error(errorMessage)
+    }
+  }
+
+  const getShiftLabel = (shift: Shift) => {
+    switch (shift) {
+      case Shift.MORNING:
+        return L("Morning", "ጠዋት")
+      case Shift.EVENING:
+        return L("Evening", "ከማታ")
+      case Shift.FULL_DAY:
+        return L("Full Day", "ሙሉ ቀን")
+      default:
+        return shift
     }
   }
 
   return (
     <div className="container mx-auto py-10 px-4 sm:px-6 lg:px-8">
       <Toaster position="top-right" />
-      <h1 className="text-4xl font-bold mb-8 text-center text-primary">Waitress Management</h1>
+      <h1 className="text-4xl font-bold mb-8 text-center text-primary">
+        {L("Waitress Management", "የአገልጋዮች አስተዳደር")}
+      </h1>
 
       <div className="flex flex-col sm:flex-row justify-between items-center mb-6 space-y-4 sm:space-y-0">
         <div className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
           <div className="relative w-full sm:w-64">
             <Input
-              placeholder="Search waitresses..."
+              placeholder={L("Search waitresses...", "አገልጋዮችን ይፈልጉ...")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10"
@@ -182,13 +202,21 @@ export default function WaitressManagement() {
           </div>
           <Select value={shiftFilter} onValueChange={(value: string) => setShiftFilter(value as Shift | "All")}>
             <SelectTrigger className="w-full sm:w-36 bg-[#662b9e] border-[#932b9e] text-white">
-              <SelectValue placeholder="Filter by shift" />
+              <SelectValue placeholder={L("Filter by shift", "በስራ ሰዓት ይስተናገዱ")} />
             </SelectTrigger>
             <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
-              <SelectItem value="All" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">All Shifts</SelectItem>
-              <SelectItem value={Shift.MORNING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.MORNING}</SelectItem>
-              <SelectItem value={Shift.EVENING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.EVENING}</SelectItem>
-              <SelectItem value={Shift.FULL_DAY} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.FULL_DAY}</SelectItem>
+              <SelectItem value="All" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                {L("All Shifts", "ሁሉም ስራ ሰዓቶች")}
+              </SelectItem>
+              <SelectItem value={Shift.MORNING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                {getShiftLabel(Shift.MORNING)}
+              </SelectItem>
+              <SelectItem value={Shift.EVENING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                {getShiftLabel(Shift.EVENING)}
+              </SelectItem>
+              <SelectItem value={Shift.FULL_DAY} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                {getShiftLabel(Shift.FULL_DAY)}
+              </SelectItem>
             </SelectContent>
           </Select>
           <Select
@@ -196,12 +224,18 @@ export default function WaitressManagement() {
             onValueChange={(value: string) => setActiveFilter(value === "All" ? "All" : value === "true")}
           >
             <SelectTrigger className="w-full sm:w-36 bg-[#662b9e] border-[#932b9e] text-white">
-              <SelectValue placeholder="Filter by status" />
+              <SelectValue placeholder={L("Filter by status", "በሁኔታ ይስተናገዱ")} />
             </SelectTrigger>
             <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
-              <SelectItem value="All" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">All Status</SelectItem>
-              <SelectItem value="true" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Active</SelectItem>
-              <SelectItem value="false" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">Inactive</SelectItem>
+              <SelectItem value="All" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                {L("All Status", "ሁሉም ሁኔታዎች")}
+              </SelectItem>
+              <SelectItem value="true" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                {L("Active", "ንቁ")}
+              </SelectItem>
+              <SelectItem value="false" className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+                {L("Inactive", "ማቋረጥ")}
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -216,12 +250,16 @@ export default function WaitressManagement() {
         >
           <DialogTrigger asChild>
             <Button className="w-full sm:w-auto">
-              <Plus className="mr-2 h-4 w-4" /> Add Waitress
+              <Plus className="mr-2 h-4 w-4" /> {L("Add Waitress", "አዲስ አገልጋይ ይጨምሩ")}
             </Button>
           </DialogTrigger>
           <DialogContent className="bg-[#662b9e] border-2 border-[#932b9e] text-white">
             <DialogHeader>
-              <DialogTitle className="text-white">{editingWaitress ? "Edit Waitress" : "Add New Waitress"}</DialogTitle>
+              <DialogTitle className="text-white">
+                {editingWaitress
+                  ? L("Edit Waitress", "አገልጋይን ያርትዑ")
+                  : L("Add New Waitress", "አዲስ አገልጋይ ይጨምሩ")}
+              </DialogTitle>
             </DialogHeader>
             <WaitressForm
               onSubmit={editingWaitress ? (data) => handleUpdateWaitress(editingWaitress._id, data) : handleAddWaitress}
@@ -243,12 +281,12 @@ export default function WaitressManagement() {
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Shift</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableRow>
+                <TableHead>{L("Name", "ስም")}</TableHead>
+                <TableHead>{L("Phone", "ስልክ")}</TableHead>
+                <TableHead>{L("Shift", "ስራ ሰዓት")}</TableHead>
+                <TableHead>{L("Status", "ሁኔታ")}</TableHead>
+                <TableHead>{L("Actions", "ተግባራት")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -269,7 +307,7 @@ export default function WaitressManagement() {
                   <TableCell>
                     <div className="flex items-center">
                       <Clock className="mr-2 h-4 w-4 text-gray-400" />
-                      {waitress.shift}
+                      {getShiftLabel(waitress.shift)}
                     </div>
                   </TableCell>
                   <TableCell>
@@ -279,7 +317,7 @@ export default function WaitressManagement() {
                       ) : (
                         <XCircle className="mr-2 h-4 w-4 text-red-500" />
                       )}
-                      {waitress.isActive ? "Active" : "Inactive"}
+                      {waitress.isActive ? L("Active", "ንቁ") : L("Inactive", "ማቋረጥ")}
                     </div>
                   </TableCell>
                   <TableCell>
@@ -322,6 +360,8 @@ function WaitressForm({
   const [phone, setPhone] = useState(initialData?.phone || "")
   const [shift, setShift] = useState<Shift>(initialData?.shift || Shift.MORNING)
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true)
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
 
   // Reset form when initialData changes
   React.useEffect(() => {
@@ -347,38 +387,44 @@ function WaitressForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <Label htmlFor="name">Name</Label>
+        <Label htmlFor="name">{L("Name", "ስም")}</Label>
         <div className="relative">
           <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="pl-10" />
           <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
         </div>
       </div>
       <div>
-        <Label htmlFor="phone" className="text-white">Phone</Label>
+        <Label htmlFor="phone" className="text-white">{L("Phone", "ስልክ")}</Label>
         <div className="relative">
-          <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} required className="pl-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+          <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} required className="pl-10 bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" />
           <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
         </div>
       </div>
       <div>
-        <Label htmlFor="shift" className="text-white">Shift</Label>
+        <Label htmlFor="shift" className="text-white">{L("Shift", "ስራ ሰዓት")}</Label>
         <Select value={shift} onValueChange={(value: string) => setShift(value as Shift)}>
           <SelectTrigger className="bg-[#662b9e] border-[#932b9e] text-white">
-            <SelectValue placeholder="Select shift" />
+            <SelectValue placeholder={L("Select shift", "ስራ ሰዓት ይምረጡ")} />
           </SelectTrigger>
           <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
-            <SelectItem value={Shift.MORNING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.MORNING}</SelectItem>
-            <SelectItem value={Shift.EVENING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.EVENING}</SelectItem>
-            <SelectItem value={Shift.FULL_DAY} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">{Shift.FULL_DAY}</SelectItem>
+            <SelectItem value={Shift.MORNING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+              {L("Morning", "ጠዋት")}
+            </SelectItem>
+            <SelectItem value={Shift.EVENING} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+              {L("Evening", "ከማታ")}
+            </SelectItem>
+            <SelectItem value={Shift.FULL_DAY} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
+              {L("Full Day", "ሙሉ ቀን")}
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
       <div className="flex items-center space-x-2">
         <Switch id="isActive" checked={isActive} onCheckedChange={setIsActive} />
-        <Label htmlFor="isActive" className="text-white">Active</Label>
+        <Label htmlFor="isActive" className="text-white">{L("Active", "ንቁ")}</Label>
       </div>
       <Button type="submit" className="w-full">
-        Submit
+        {L("Submit", "አስገባ")}
       </Button>
     </form>
   )

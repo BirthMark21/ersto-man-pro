@@ -78,6 +78,7 @@ import {
   User,
   MessageCircle,
 } from "lucide-react"
+import { useLocale } from "@/lib/locale-context"
 
 type OrderStatus = "PENDING" | "AWAITING_APPROVAL" | "CONFIRMED" | "PREPARING" | "PICKUP" | "SERVED" | "COMPLETED" | "CANCELLED"
 
@@ -193,6 +194,39 @@ const DeleteOrderDialog = ({ orderId, onDelete }: { orderId: string; onDelete: (
 }
 
 export default function OrderManagement() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
+
+  const statusLabels: Record<OrderStatus, { en: string; am: string }> = {
+    PENDING: { en: "Pending", am: "በመጠባበቅ ላይ" },
+    AWAITING_APPROVAL: { en: "Awaiting Approval", am: "ማረጋገጫ በመጠባበቅ ላይ" },
+    CONFIRMED: { en: "Confirmed", am: "ተረጋገጠ" },
+    PREPARING: { en: "Preparing", am: "በመዘጋጀት ላይ" },
+    PICKUP: { en: "Pickup", am: "ለመቀበል" },
+    SERVED: { en: "Served", am: "ተሰርቷል" },
+    COMPLETED: { en: "Completed", am: "ተጠናቋል" },
+    CANCELLED: { en: "Cancelled", am: "ተሰርዟል" },
+  }
+
+  const paymentMethodLabels: Record<string, { en: string; am: string }> = {
+    CASH: { en: "Cash", am: "ጥሬ ገንዘብ" },
+    CARD: { en: "Card", am: "ካርድ" },
+    MOBILE_PAYMENT: { en: "Mobile Payment", am: "ሞባይል ክፍያ" },
+  }
+
+  const getStatusLabel = (status: OrderStatus) => {
+    const entry = statusLabels[status]
+    if (!entry) return status
+    return locale === "am" ? entry.am : entry.en
+  }
+
+  const getPaymentMethodLabel = (method: string) => {
+    const upper = method?.toUpperCase?.() || method
+    const entry = paymentMethodLabels[upper]
+    if (!entry) return method
+    return locale === "am" ? entry.am : entry.en
+  }
+
   const [orders, setOrders] = useState<Order[]>([])
   const [waitresses, setWaitresses] = useState<Waitress[]>([])
   const [loading, setLoading] = useState(true)
@@ -217,7 +251,7 @@ export default function OrderManagement() {
         // Add cache headers for better performance
         next: { revalidate: 30 }, // Revalidate every 30 seconds
       })
-      if (!response.ok) throw new Error("Failed to fetch orders")
+      if (!response.ok) throw new Error(L("Failed to fetch orders", "ትእዛዞችን ማመጣት አልተሳካም።"))
       const data = await response.json()
       setOrders(data.orders)
       setTotalPages(Math.ceil(data.orders.length / itemsPerPage))
@@ -227,7 +261,7 @@ export default function OrderManagement() {
         return
       }
       console.error("Error fetching orders:", error)
-      toast.error("Failed to fetch orders")
+      toast.error(L("Failed to fetch orders", "ትእዛዞችን ማመጣት አልተሳካም።"))
     } finally {
       setLoading(false)
     }
@@ -238,12 +272,12 @@ export default function OrderManagement() {
       const response = await fetch("/api/waitress", {
         next: { revalidate: 60 }, // Revalidate every minute
       })
-      if (!response.ok) throw new Error("Failed to fetch waitresses")
+      if (!response.ok) throw new Error(L("Failed to fetch waitresses", "አገልጋዮችን ማመጣት አልተሳካም።"))
       const data = await response.json()
       setWaitresses(data)
     } catch (error) {
       console.error("Error fetching waitresses:", error)
-      toast.error("Failed to fetch waitresses")
+      toast.error(L("Failed to fetch waitresses", "አገልጋዮችን ማመጣት አልተሳካም።"))
     }
   }, [])
 
@@ -264,12 +298,12 @@ export default function OrderManagement() {
       const response = await fetch(`/api/order/${orderId}`, {
         method: "DELETE",
       })
-      if (!response.ok) throw new Error("Failed to delete order")
-      toast.success("Order deleted successfully")
+      if (!response.ok) throw new Error(L("Failed to delete order", "ትእዛዙን መሰረዝ አልተሳካም።"))
+      toast.success(L("Order deleted successfully", "ትእዛዙ በተሳካ ሁኔታ ተሰርዟል።"))
       fetchOrders()
     } catch (error) {
       console.error("Error deleting order:", error)
-      toast.error("Failed to delete order")
+      toast.error(L("Failed to delete order", "ትእዛዙን መሰረዝ አልተሳካም።"))
     }
   }
 
@@ -289,17 +323,21 @@ export default function OrderManagement() {
         const message =
           data?.message ||
           data?.error ||
-          "Failed to update order status. Please try again."
+          L("Failed to update order status. Please try again.", "የትእዛዙን ሁኔታ ማዘመን አልተሳካም። እባክዎ ዳግም ይሞክሩ።")
         throw new Error(message)
       }
 
       toast.success(
-        data.message || `Order status updated to ${newStatus} successfully.`
+        data.message ||
+          L(
+            `Order status updated to ${newStatus} successfully.`,
+            `የትእዛዙ ሁኔታ ወደ ${newStatus} በተሳካ ሁኔታ ተቀይሯል።`
+          )
       )
       fetchOrders()
     } catch (error: any) {
       console.error("Error updating order status:", error)
-      toast.error(error?.message || "Failed to update order status.")
+      toast.error(error?.message || L("Failed to update order status.", "የትእዛዙን ሁኔታ ማዘመን አልተሳካም።"))
     }
   }
 
@@ -489,10 +527,10 @@ export default function OrderManagement() {
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold flex items-center text-white">
               <Receipt className="mr-2 h-6 w-6" />
-              Order Details
+              {L("Order Details", "የትእዛዝ ዝርዝር")}
             </DialogTitle>
             <DialogDescription className="text-white/80">
-              Order #{order.orderNumber} - {new Date(order.createdAt).toLocaleString()}
+              {L("Order", "ትእዛዝ")} #{order.orderNumber} - {new Date(order.createdAt).toLocaleString()}
             </DialogDescription>
           </DialogHeader>
           <ScrollArea className="h-[70vh] pr-4">
@@ -502,28 +540,34 @@ export default function OrderManagement() {
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold flex items-center text-white">
                       <MapPin className="mr-2 h-5 w-5" />
-                      Order Information
+                      {L("Order Information", "የትእዛዝ መረጃ")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     <div className="flex items-center text-white">
                       <MapPin className="mr-2 h-4 w-4" />
-                      <span>Table: {order.tableNumber}</span>
+                      <span>
+                        {L("Table:", "ጠረጴዛ፦")} {order.tableNumber}
+                      </span>
                     </div>
                     <div className="flex items-center text-white">
                       <Users className="mr-2 h-4 w-4" />
-                      <span>Guests: {order.numberOfGuests}</span>
+                      <span>
+                        {L("Guests:", "እንግዶች፦")} {order.numberOfGuests}
+                      </span>
                     </div>
                     <div className="flex items-center text-white">
                       <AlertCircle className="mr-2 h-4 w-4" />
-                      <span>Status: </span>
+                      <span>{L("Status:", "ሁኔታ፦")}</span>
                       <Badge variant="outline" className={`ml-2 border-2 ${statusColors[order.status]}`}>
-                        {statusIcons[order.status]} {order.status}
+                        {statusIcons[order.status]} {getStatusLabel(order.status)}
                       </Badge>
                     </div>
                     <div className="flex items-center text-white">
                       <CreditCard className="mr-2 h-4 w-4" />
-                      <span>Payment Method: {order.paymentMethod}</span>
+                      <span>
+                        {L("Payment Method:", "የክፍያ መንገድ፦")} {getPaymentMethodLabel(order.paymentMethod)}
+                      </span>
                     </div>
                   </CardContent>
                 </Card>
@@ -531,7 +575,7 @@ export default function OrderManagement() {
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold flex items-center text-white">
                       <User className="mr-2 h-5 w-5" />
-                      Waitress Information
+                      {L("Waitress Information", "የአገልጋይ መረጃ")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
@@ -544,7 +588,9 @@ export default function OrderManagement() {
                           </Avatar>
                           <div>
                             <p className="font-medium text-white">{waitress.name}</p>
-                            <p className="text-sm text-white/80">{waitress.shift} Shift</p>
+                            <p className="text-sm text-white/80">
+                              {waitress.shift} {L("Shift", "ስፖር")}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-center text-white">
@@ -555,27 +601,27 @@ export default function OrderManagement() {
                     ) : (
                       <div className="flex items-center space-x-2 text-white">
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Loading waitress information...</span>
+                        <span>{L("Loading waitress information...", "የአገልጋይ መረጃን በመጫን ላይ...")}</span>
                       </div>
                     )}
                   </CardContent>
                 </Card>
               </div>
               <Card className="bg-[#932b9e] border-2 border-[#662b9e]">
-                <CardHeader>
-                  <CardTitle className="text-lg font-semibold flex items-center text-white">
-                    <Utensils className="mr-2 h-5 w-5" />
-                    Order Items
-                  </CardTitle>
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold flex items-center text-white">
+                      <Utensils className="mr-2 h-5 w-5" />
+                      {L("Order Items", "የትእዛዝ እቃዎች")}
+                    </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Table className="bg-[#932b9e] text-white">
                     <TableHeader className="bg-[#662b9e]">
                       <TableRow className="border-[#662b9e] hover:bg-[#932b9e]">
-                        <TableHead className="text-white">Item</TableHead>
-                        <TableHead className="text-white">Quantity</TableHead>
-                        <TableHead className="text-white">Unit Price</TableHead>
-                        <TableHead className="text-white">Subtotal</TableHead>
+                        <TableHead className="text-white">{L("Item", "እቃ")}</TableHead>
+                        <TableHead className="text-white">{L("Quantity", "ብዛት")}</TableHead>
+                        <TableHead className="text-white">{L("Unit Price", "የእያንዳንዱ ዋጋ")}</TableHead>
+                        <TableHead className="text-white">{L("Subtotal", "ንዑስ ድምር")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -592,14 +638,16 @@ export default function OrderManagement() {
                                 <div>
                                   <p className="font-medium">{menuItems[item.itemId].name}</p>
                                   {menuItems[item.itemId].name?.includes('(Not Found)') || menuItems[item.itemId].name?.includes('(Error)') ? (
-                                    <p className="text-xs text-yellow-300 mt-1">Item may have been deleted</p>
+                                    <p className="text-xs text-yellow-300 mt-1">
+                                      {L("Item may have been deleted", "እቃው ምናልባት ተሰርዞ ይሆናል።")}
+                                    </p>
                                   ) : null}
                                 </div>
                               </div>
                             ) : (
                               <div className="flex items-center space-x-2">
                                 <Loader2 className="h-4 w-4 animate-spin" />
-                                <span>Loading item details...</span>
+                                <span>{L("Loading item details...", "የእቃውን ዝርዝር መረጃ በመጫን ላይ...")}</span>
                               </div>
                             )}
                           </TableCell>
@@ -620,25 +668,25 @@ export default function OrderManagement() {
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold flex items-center text-white">
                     <DollarSign className="mr-2 h-5 w-5" />
-                    Order Summary
+                    {L("Order Summary", "የትእዛዝ ማጠቃለያ")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <div className="flex justify-between items-center text-white">
-                    <span>Subtotal:</span>
+                    <span>{L("Subtotal:", "ንዑስ ድምር፦")}</span>
                     <span>{order.totalAmount.toLocaleString("en-ET", { style: "currency", currency: "ETB" })}</span>
                   </div>
                   <div className="flex justify-between items-center text-white">
-                    <span>Discount:</span>
+                    <span>{L("Discount:", "ቅናሽ፦")}</span>
                     <span>{order.discount.toLocaleString("en-ET", { style: "currency", currency: "ETB" })}</span>
                   </div>
                   <div className="flex justify-between items-center text-white">
-                    <span>Tax:</span>
+                    <span>{L("Tax:", "ግብር፦")}</span>
                     <span>{order.tax.toLocaleString("en-ET", { style: "currency", currency: "ETB" })}</span>
                   </div>
                   <Separator className="bg-[#662b9e]" />
                   <div className="flex justify-between items-center font-bold text-white">
-                    <span>Total:</span>
+                    <span>{L("Total:", "ጠቅላላ፦")}</span>
                     <span>{order.finalAmount.toLocaleString("en-ET", { style: "currency", currency: "ETB" })}</span>
                   </div>
                 </CardContent>
@@ -647,10 +695,10 @@ export default function OrderManagement() {
               {/* Payment Details Section - Only show for orders awaiting approval */}
               {order.status === "AWAITING_APPROVAL" && (
                 <Card className="bg-[#662b9e] border-2 border-[#932b9e]">
-                  <CardHeader>
-                    <CardTitle className="text-lg font-semibold flex items-center text-white">
+                    <CardHeader>
+                  <CardTitle className="text-lg font-semibold flex items-center text-white">
                       <CreditCard className="mr-2 h-5 w-5" />
-                      Payment Details
+                      {L("Payment Details", "የክፍያ ዝርዝሮች")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -661,7 +709,9 @@ export default function OrderManagement() {
                             <User className="w-5 h-5 text-white" />
                           </div>
                           <div className="flex-1">
-                            <p className="text-sm text-white/80 mb-1">Account</p>
+                            <p className="text-sm text-white/80 mb-1">
+                              {L("Account", "መለያ")}
+                            </p>
                             <p className="font-bold text-lg text-white">1000123456789</p>
                           </div>
                         </div>
@@ -679,7 +729,9 @@ export default function OrderManagement() {
                             <Phone className="w-5 h-5 text-white" />
                           </div>
                           <div className="flex-1">
-                            <p className="text-sm text-white/80 mb-1">Phone</p>
+                            <p className="text-sm text-white/80 mb-1">
+                              {L("Phone", "ስልክ")}
+                            </p>
                             <p className="font-bold text-lg text-white">+251 91 062 6529</p>
                           </div>
                         </div>
@@ -687,7 +739,13 @@ export default function OrderManagement() {
                     </div>
                     <div className="bg-yellow-500 p-4 rounded-lg border-2 border-yellow-600">
                       <p className="text-sm text-white leading-relaxed">
-                        <strong className="font-bold">Important:</strong> Customer should share payment screenshot via Telegram to <strong>@manyazewal</strong> for order approval.
+                        <strong className="font-bold">{L("Important:", "አስፈላጊ፦")}</strong>{" "}
+                        {L(
+                          "Customer should share payment screenshot via Telegram to",
+                          "ደንበኛው የክፍያ ስክሪንሹን በቴሌግራም ወደ"
+                        )}{" "}
+                        <strong>@manyazewal</strong>{" "}
+                        {L("for order approval.", "ለትእዛዙ ማረጋገጫ።")}
                       </p>
                     </div>
                   </CardContent>
@@ -707,21 +765,27 @@ export default function OrderManagement() {
       <Card className="bg-[#932b9e] border-2 border-[#662b9e] hover:shadow-lg transition-shadow duration-300">
         <CardHeader>
           <CardTitle className="flex justify-between items-center text-white">
-            <span className="text-lg font-bold">Order #{order.orderNumber}</span>
+            <span className="text-lg font-bold">
+              {L("Order", "ትእዛዝ")} #{order.orderNumber}
+            </span>
             <Badge variant="outline" className={`border-2 ${statusColors[order.status]}`}>
               {statusIcons[order.status]} {order.status}
             </Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-4">
             <Avatar>
               <AvatarImage src="/placeholder-avatar.jpg" />
               <AvatarFallback className="bg-[#662b9e] text-white">{waitress?.name.charAt(0) || "W"}</AvatarFallback>
             </Avatar>
             <div>
-              <p className="font-medium text-white">{waitress?.name || "Unknown Waitress"}</p>
-              <p className="text-sm text-white/80">{waitress?.shift || "Unknown"} Shift</p>
+              <p className="font-medium text-white">
+                {waitress?.name || L("Unknown Waitress", "ያልታወቀ አገልጋይ")}
+              </p>
+              <p className="text-sm text-white/80">
+                {(waitress?.shift || L("Unknown", "ያልታወቀ"))} {L("Shift", "ስፖር")}
+              </p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 text-sm">
@@ -731,11 +795,15 @@ export default function OrderManagement() {
             </div>
             <div className="flex items-center text-white">
               <MapPin className="mr-2 h-4 w-4" />
-              <span>Table {order.tableNumber}</span>
+              <span>
+                {L("Table", "ጠረጴዛ")} {order.tableNumber}
+              </span>
             </div>
             <div className="flex items-center text-white">
               <Users className="mr-2 h-4 w-4" />
-              <span>{order.numberOfGuests} guests</span>
+              <span>
+                {order.numberOfGuests} {L("guests", "እንግዶች")}
+              </span>
             </div>
             <div className="flex items-center text-white">
               <DollarSign className="mr-2 h-4 w-4" />
@@ -752,7 +820,7 @@ export default function OrderManagement() {
                 className="bg-green-600 hover:bg-green-700 text-white"
               >
                 <CheckCircle className="h-4 w-4 mr-2" />
-                Approve
+                {L("Approve", "አጽድቅ")}
               </Button>
               <Button
                 onClick={() => handleRejectOrder(order._id)}
@@ -760,7 +828,7 @@ export default function OrderManagement() {
                 className="text-white"
               >
                 <XCircle className="h-4 w-4 mr-2" />
-                Reject
+                {L("Reject", "አለመቀበል")}
               </Button>
             </div>
           ) : (
@@ -771,15 +839,15 @@ export default function OrderManagement() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="bg-[#932b9e] border-[#662b9e]">
-                <DropdownMenuLabel className="text-white">Actions</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-white">{L("Actions", "ተግባራት")}</DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-[#662b9e]" />
                 <DeleteOrderDialog orderId={order._id} onDelete={() => handleDeleteOrder(order._id)} />
                 <DropdownMenuSeparator className="bg-[#662b9e]" />
-                <DropdownMenuLabel className="text-white">Change Status</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-white">{L("Change Status", "ሁኔታ መቀየር")}</DropdownMenuLabel>
                 {statusOptions.map((status) => (
                   <DropdownMenuItem key={status} onClick={() => handleStatusUpdate(order._id, status)} className="text-white hover:bg-[#662b9e] focus:bg-[#662b9e]">
                     {statusIcons[status]}
-                    <span className="ml-2">{status}</span>
+                    <span className="ml-2">{getStatusLabel(status)}</span>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -796,7 +864,9 @@ export default function OrderManagement() {
     <div className="container mx-auto p-4 space-y-6 bg-[#662b9e] min-h-screen">
       <Toaster />
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold text-white">Order Management</h1>
+        <h1 className="text-3xl font-bold text-white">
+          {L("Order Management", "የትእዛዝ አስተዳደር")}
+        </h1>
         <Button onClick={fetchOrders} variant="outline" size="icon" className="bg-[#662b9e] border-[#932b9e] text-white hover:bg-[#932b9e]">
           <RefreshCcw className="h-4 w-4" />
         </Button>
@@ -810,10 +880,13 @@ export default function OrderManagement() {
                 <AlertCircle className="h-6 w-6 text-yellow-400" />
                 <div>
                   <p className="font-semibold text-white">
-                    {awaitingApprovalCount} Order{awaitingApprovalCount > 1 ? "s" : ""} Awaiting Approval
+                    {awaitingApprovalCount}{" "}
+                    {awaitingApprovalCount > 1
+                      ? L("Orders Awaiting Approval", "ትእዛዞች ማረጋገጫ በመጠባበቅ ላይ")
+                      : L("Order Awaiting Approval", "ትእዛዝ ማረጋገጫ በመጠባበቅ ላይ")}
                   </p>
                   <p className="text-sm text-white/80">
-                    Review and approve or reject pending orders
+                    {L("Review and approve or reject pending orders", "በመጠባበቅ ላይ ያሉ ትእዛዞችን ይመርምሩ እና ያጽዱ ወይም ይተዉአቸው")}
                   </p>
                 </div>
               </div>
@@ -822,7 +895,7 @@ export default function OrderManagement() {
                 variant="outline"
                 className="border-[#662b9e] text-white hover:bg-[#662b9e]"
               >
-                View Pending Orders
+                {L("View Pending Orders", "በመጠባበቅ ላይ ያሉ ትእዛዞችን ይመልከቱ")}
               </Button>
             </div>
           </CardContent>
@@ -834,18 +907,20 @@ export default function OrderManagement() {
           <div className="flex flex-wrap gap-4 items-center">
             <div className="flex-1 min-w-[200px]">
               <Input
-                placeholder="Search orders..."
+                placeholder={L("Search orders...", "ትእዛዞችን ይፈልጉ...")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                className="w-full bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
               />
             </div>
             <Select onValueChange={(value) => setStatusFilter(value === "All" ? null : (value as OrderStatus))}>
               <SelectTrigger className="w-[180px] bg-[#662b9e] border-[#932b9e] text-white">
-                <SelectValue placeholder="Filter by status" />
+                <SelectValue placeholder={L("Filter by status", "በሁኔታ መለያየት")} />
               </SelectTrigger>
               <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
-                <SelectItem value="All" className="text-white">All Statuses</SelectItem>
+                <SelectItem value="All" className="text-white">
+                  {L("All Statuses", "ሁሉም ሁኔታዎች")}
+                </SelectItem>
                 {statusOptions.map((status) => (
                   <SelectItem key={status} value={status} className="text-white">
                     <div className="flex items-center">
@@ -858,10 +933,12 @@ export default function OrderManagement() {
             </Select>
             <Select onValueChange={(value) => setWaitressFilter(value || null)}>
               <SelectTrigger className="w-[180px] bg-[#662b9e] border-[#932b9e] text-white">
-                <SelectValue placeholder="Filter by waitress" />
+                <SelectValue placeholder={L("Filter by waitress", "በአገልጋይ መለያየት")} />
               </SelectTrigger>
               <SelectContent className="bg-[#932b9e] border-[#662b9e] text-white">
-                <SelectItem value="All" className="text-white">All Waitresses</SelectItem>
+                <SelectItem value="All" className="text-white">
+                  {L("All Waitresses", "ሁሉም አገልጋዮች")}
+                </SelectItem>
                 {waitresses.map((waitress) => (
                   <SelectItem key={waitress._id} value={waitress._id} className="text-white">
                     {waitress.name}
@@ -873,7 +950,7 @@ export default function OrderManagement() {
               <PopoverTrigger asChild>
                 <Button variant="outline" className="w-[240px] justify-start text-left font-normal bg-[#662b9e] border-[#932b9e] text-white">
                   <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateFilter ? format(dateFilter, "PPP") : <span>Filter by date</span>}
+                  {dateFilter ? format(dateFilter, "PPP") : <span>{L("Filter by date", "በቀን መለያየት")}</span>}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0 bg-[#932b9e] border-2 border-[#662b9e] text-white" align="start">
@@ -897,7 +974,7 @@ export default function OrderManagement() {
               className="bg-[#662b9e] border-[#932b9e] text-white hover:bg-[#932b9e]"
             >
               <RefreshCcw className="mr-2 h-4 w-4" />
-              Clear Filters
+              {L("Clear Filters", "ማጣሪያዎችን ያጥፉ")}
             </Button>
             <div className="ml-auto">
               <Button
@@ -939,33 +1016,33 @@ export default function OrderManagement() {
           <Table className="bg-[#932b9e] text-white">
             <TableHeader className="bg-[#662b9e]">
               <TableRow className="border-[#662b9e] hover:bg-[#932b9e]">
-                <TableHead className="w-[100px] text-white">
+                    <TableHead className="w-[100px] text-white">
                   <Button variant="ghost" onClick={() => handleSort("orderNumber")} className="text-white hover:bg-[#662b9e]">
-                    Order #
+                    {L("Order #", "ትእዛዝ #")}
                   </Button>
                 </TableHead>
-                <TableHead className="text-white">Waitress</TableHead>
+                <TableHead className="text-white">{L("Waitress", "አገልጋይ")}</TableHead>
                 <TableHead className="text-white">
                   <Button variant="ghost" onClick={() => handleSort("tableNumber")} className="text-white hover:bg-[#662b9e]">
-                    Table
+                    {L("Table", "ጠረጴዛ")}
                   </Button>
                 </TableHead>
                 <TableHead className="text-white">
                   <Button variant="ghost" onClick={() => handleSort("status")} className="text-white hover:bg-[#662b9e]">
-                    Status
+                    {L("Status", "ሁኔታ")}
                   </Button>
                 </TableHead>
                 <TableHead className="text-white">
                   <Button variant="ghost" onClick={() => handleSort("finalAmount")} className="text-white hover:bg-[#662b9e]">
-                    Total
+                    {L("Total", "ጠቅላላ")}
                   </Button>
                 </TableHead>
                 <TableHead className="text-white">
                   <Button variant="ghost" onClick={() => handleSort("createdAt")} className="text-white hover:bg-[#662b9e]">
-                    Date
+                    {L("Date", "ቀን")}
                   </Button>
                 </TableHead>
-                <TableHead className="text-right text-white">Actions</TableHead>
+                <TableHead className="text-right text-white">{L("Actions", "ተግባራት")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

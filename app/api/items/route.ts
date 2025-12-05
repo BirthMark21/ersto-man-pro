@@ -76,14 +76,15 @@ export const GET = createGetRoute(
     const limit = parseInt(searchParams.get("limit") || "50");
     const skip = (page - 1) * limit;
     
+    // Only return active items for public access
     const items = await db
       .collection("items")
-      .find({})
+      .find({ isActive: true })
       .skip(skip)
       .limit(limit)
       .toArray();
     
-    const total = await db.collection("items").countDocuments();
+    const total = await db.collection("items").countDocuments({ isActive: true });
     
     return NextResponse.json(
       { 
@@ -99,5 +100,5 @@ export const GET = createGetRoute(
       { status: 200 }
     );
   },
-  { allowedRoles: ["ADMIN", "KITCHEN", "FB", "MARKETING", "FINANCE", "STOCK_MANAGER", "POS", "CUSTOMER"] }
+  { requireAuth: false } // Public endpoint - no authentication required for reading menu items
 );

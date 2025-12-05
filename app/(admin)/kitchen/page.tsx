@@ -17,8 +17,9 @@ import {
   Timer,
 } from "lucide-react"
 import { format } from "date-fns"
+import { useLocale } from "@/lib/locale-context"
 
-type OrderStatus = "PENDING" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED"
+type OrderStatus = "PENDING" | "AWAITING_APPROVAL" | "CONFIRMED" | "PREPARING" | "PICKUP" | "READY" | "SERVED" | "COMPLETED" | "CANCELLED"
 
 type OrderItem = {
   itemId: string
@@ -48,21 +49,32 @@ type MenuItem = {
 
 const statusColors: Record<OrderStatus, string> = {
   PENDING: "bg-yellow-500",
+  AWAITING_APPROVAL: "bg-orange-500",
   CONFIRMED: "bg-blue-500",
   PREPARING: "bg-purple-500",
+  PICKUP: "bg-green-500",
   READY: "bg-green-500",
   SERVED: "bg-gray-500",
-}
-
-const statusLabels: Record<OrderStatus, string> = {
-  PENDING: "Pending",
-  CONFIRMED: "Confirmed",
-  PREPARING: "Preparing",
-  READY: "Ready",
-  SERVED: "Served",
+  COMPLETED: "bg-gray-500",
+  CANCELLED: "bg-red-500",
 }
 
 export default function KitchenDisplayPage() {
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
+
+  const statusLabels: Record<OrderStatus, string> = {
+    PENDING: L("Pending", "በመጠባበቅ ላይ"),
+    AWAITING_APPROVAL: L("Awaiting Approval", "ማረጋገጥ በመጠባበቅ ላይ"),
+    CONFIRMED: L("Confirmed", "ተረጋገጠ"),
+    PREPARING: L("Preparing", "በማዘጋጀት ላይ"),
+    PICKUP: L("Pickup", "ለመውሰድ ዝግጁ"),
+    READY: L("Ready", "ዝግጁ ነው"),
+    SERVED: L("Served", "ተዘርፏል"),
+    COMPLETED: L("Completed", "ተጠናቋል"),
+    CANCELLED: L("Cancelled", "ተሰርዟል"),
+  }
+
   const [orders, setOrders] = useState<Order[]>([])
   const [menuItems, setMenuItems] = useState<Record<string, MenuItem>>({})
   const [loading, setLoading] = useState(true)
@@ -70,13 +82,19 @@ export default function KitchenDisplayPage() {
 
   const fetchOrders = async () => {
     try {
-      const response = await fetch("/api/order?status=PENDING&status=CONFIRMED&status=PREPARING")
+      // Fetch orders with statuses that should be displayed in kitchen
+      const response = await fetch("/api/order?status=CONFIRMED&status=PREPARING&status=PICKUP&status=READY")
       const data = await response.json()
       if (data.success) {
-        setOrders(data.data || [])
+        // Use 'data' field if available (for kitchen display), otherwise use 'orders'
+        const ordersData = data.data || data.orders || []
+        setOrders(ordersData)
+      } else {
+        console.error("Failed to fetch orders: API returned success=false", data)
       }
     } catch (error) {
       console.error("Failed to fetch orders:", error)
+      toast.error(L("Failed to fetch orders", "ትእዛዞችን ማመጣት አልተሳካም።"))
     } finally {
       setLoading(false)
     }
@@ -96,7 +114,7 @@ export default function KitchenDisplayPage() {
       }
     } catch (error) {
       console.error("Failed to fetch menu items:", error)
-      toast.error("Failed to fetch menu items")
+      toast.error(L("Failed to fetch menu items", "የምናሌ እቃዎችን ማመጣት አልተሳካም።"))
     }
   }
 
@@ -124,13 +142,13 @@ export default function KitchenDisplayPage() {
       })
       const data = await response.json()
       if (data.success) {
-        toast.success("Order status updated")
+        toast.success(L("Order status updated", "የትእዛዝ ሁኔታ ተዘምኗል።"))
         fetchOrders()
       } else {
-        toast.error(data.message || "Failed to update order")
+        toast.error(data.message || L("Failed to update order", "ትእዛዙን ማዘመን አልተሳካም።"))
       }
     } catch (error) {
-      toast.error("An error occurred")
+      toast.error(L("An error occurred", "ስህተት ተፈጥሯል።"))
     }
   }
 
@@ -159,12 +177,16 @@ export default function KitchenDisplayPage() {
   const sortedOrders = [...activeOrders].sort((a, b) => {
     const statusPriority: Record<OrderStatus, number> = {
       PENDING: 1,
+      AWAITING_APPROVAL: 1,
       CONFIRMED: 2,
       PREPARING: 3,
+      PICKUP: 4,
       READY: 4,
       SERVED: 5,
+      COMPLETED: 6,
+      CANCELLED: 7,
     }
-    return statusPriority[a.status] - statusPriority[b.status]
+    return (statusPriority[a.status] || 99) - (statusPriority[b.status] || 99)
   })
 
   return (
@@ -174,9 +196,11 @@ export default function KitchenDisplayPage() {
           <div>
             <h1 className="text-4xl font-bold text-white flex items-center gap-2">
               <ChefHat className="h-8 w-8" />
-              Kitchen Display System
+              {L("Kitchen Display System", "የኩሽን ማሳያ ስርዓት")}
             </h1>
-            <p className="text-white/80 mt-1">Real-time order queue for kitchen staff</p>
+            <p className="text-white/80 mt-1">
+              {L("Real-time order queue for kitchen staff", "ለኩሽን ሰራተኞች በቅርብ ጊዜ የትእዛዝ ቅደም ተከተል")}
+            </p>
           </div>
           <div className="flex gap-2 items-center">
             <Button
@@ -185,23 +209,29 @@ export default function KitchenDisplayPage() {
               className={autoRefresh ? "bg-green-500/20" : ""}
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${autoRefresh ? "animate-spin" : ""}`} />
-              Auto Refresh: {autoRefresh ? "ON" : "OFF"}
+              {L("Auto Refresh", "ራስ-ሰር እንደገና መጫን")}: {autoRefresh ? L("ON", "በርቷል") : L("OFF", "ጠፍቷል")}
             </Button>
             <Button variant="outline" onClick={fetchOrders}>
               <RefreshCw className="mr-2 h-4 w-4" />
-              Refresh Now
+              {L("Refresh Now", "አሁን እንደገና ይጫኑ")}
             </Button>
           </div>
         </div>
 
         {loading ? (
-          <div className="text-white text-center py-12">Loading orders...</div>
+          <div className="text-white text-center py-12">
+            {L("Loading orders...", "ትእዛዞችን በመጫን ላይ...")}
+          </div>
         ) : sortedOrders.length === 0 ? (
           <Card className="bg-card text-white">
             <CardContent className="py-12 text-center">
               <ChefHat className="h-16 w-16 mx-auto mb-4 opacity-50" />
-              <p className="text-xl font-bold">No active orders</p>
-              <p className="text-white/80 mt-2">All orders have been completed</p>
+              <p className="text-xl font-bold">
+                {L("No active orders", "ምንም በስራ ላይ ያለ ትእዛዝ የለም።")}
+              </p>
+              <p className="text-white/80 mt-2">
+                {L("All orders have been completed", "ሁሉም ትእዛዞች ተጠናቅቀዋል።")}
+              </p>
             </CardContent>
           </Card>
         ) : (
@@ -226,25 +256,26 @@ export default function KitchenDisplayPage() {
                     <div className="flex justify-between items-start">
                       <div>
                         <CardTitle className="text-xl font-bold">
-                          Order #{order.orderNumber}
+                          {L("Order", "ትእዛዝ")} #{order.orderNumber}
                         </CardTitle>
                         <div className="flex items-center gap-2 mt-1">
                           <Badge className={`${statusColors[order.status]} text-white`}>
                             {statusLabels[order.status]}
                           </Badge>
                           <span className="text-sm text-white/80">
-                            Table {order.tableNumber}
+                            {L("Table", "ጠረጴዛ")} {order.tableNumber}
                           </span>
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="flex items-center gap-1 text-sm text-white/80">
                           <Users className="h-4 w-4" />
-                          {order.numberOfGuests} guests
+                          {order.numberOfGuests} {L("guests", "እንግዶች")}
                         </div>
                         <div className="flex items-center gap-1 text-sm text-white/80 mt-1">
                           <Timer className="h-4 w-4" />
-                          {elapsed}m ago
+                          {elapsed}
+                          {L("m ago", " ደቂቃ በፊት")}
                         </div>
                       </div>
                     </div>
@@ -262,7 +293,7 @@ export default function KitchenDisplayPage() {
                                 </div>
                                 {item.specialInstructions && (
                                   <div className="text-xs text-yellow-400 mt-1">
-                                    Note: {item.specialInstructions}
+                                    {L("Note", "ማስታወሻ")}: {item.specialInstructions}
                                   </div>
                                 )}
                               </div>
@@ -284,11 +315,13 @@ export default function KitchenDisplayPage() {
                     </ScrollArea>
                     <Separator className="bg-purple-500/50" />
                     <div className="flex justify-between items-center">
-                      <div className="text-sm">
-                        <div className="text-white/80">Est. Time: {estimated} min</div>
+                        <div className="text-sm">
+                        <div className="text-white/80">
+                          {L("Est. Time", "ግምታዊ ጊዜ")}: {estimated} {L("min", "ደቂቃ")}
+                        </div>
                         {remaining > 0 && (
                           <div className="text-yellow-400 font-bold">
-                            Remaining: {remaining} min
+                            {L("Remaining", "የሚቀር")}: {remaining} {L("min", "ደቂቃ")}
                           </div>
                         )}
                       </div>
@@ -299,7 +332,7 @@ export default function KitchenDisplayPage() {
                             onClick={() => updateOrderStatus(order._id, "PREPARING")}
                             className="bg-purple-500 hover:bg-purple-600"
                           >
-                            Start
+                            {L("Start", "ጀምር")}
                           </Button>
                         )}
                         {order.status === "PREPARING" && (
@@ -309,7 +342,7 @@ export default function KitchenDisplayPage() {
                             className="bg-green-500 hover:bg-green-600"
                           >
                             <CheckCircle className="mr-1 h-4 w-4" />
-                            Ready
+                            {L("Ready", "ዝግጁ ነው")}
                           </Button>
                         )}
                       </div>

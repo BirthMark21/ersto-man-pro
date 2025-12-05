@@ -395,11 +395,11 @@ export default function Page() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="content" className="text-white">Content</Label>
-                <Textarea {...register("content", { required: true })} placeholder="Enter your content here" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+                <Textarea {...register("content", { required: true })} placeholder="Enter your content here" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="scheduleTime" className="text-white">Schedule Time</Label>
-                <Input {...register("scheduleTime", { required: true })} type="datetime-local" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70" />
+                <Input {...register("scheduleTime", { required: true })} type="datetime-local" className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white" />
               </div>
               <DialogFooter>
                 <Button type="submit">Schedule Content</Button>

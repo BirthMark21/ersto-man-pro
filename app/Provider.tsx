@@ -1,7 +1,8 @@
-"use client"
+"use client";
 
-import { SessionProvider } from "next-auth/react"
-import type React from "react" // Added import for React
+import { SessionProvider } from "next-auth/react";
+import type React from "react";
+import { LocaleProvider } from "@/lib/locale-context";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -10,9 +11,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       refetchInterval={0}
       refetchWhenOffline={false}
     >
-      {children}
+      <LocaleProvider>{children}</LocaleProvider>
     </SessionProvider>
-  )
+  );
 }
-
- 

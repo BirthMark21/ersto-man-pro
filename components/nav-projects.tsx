@@ -26,6 +26,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useLocale } from "@/lib/locale-context"
 
 export function NavProjects({
   projects,
@@ -38,10 +39,29 @@ export function NavProjects({
 }) {
   const { isMobile } = useSidebar()
   const pathname = usePathname()
+  const { locale } = useLocale()
+  const L = (en: string, am: string) => (locale === "am" ? am : en)
+
+  const projectLabelMap: Record<string, { en: string; am: string }> = {
+    Dashboard: { en: "Dashboard", am: "ዳሽቦርድ" },
+    POS: { en: "POS", am: "የመሸጫ ነጥብ (POS)" },
+    Training: { en: "Training", am: "ስልጠና" },
+    Expenses: { en: "Expenses", am: "ወጪዎች" },
+    Feedback: { en: "Feedback", am: "አስተያየት" },
+    Waitress: { en: "Waitress", am: "አገልጋዮች" },
+    Menu: { en: "Menu", am: "ምናሌ" },
+    Blog: { en: "Blog", am: "ብሎግ" },
+  }
+
+  const t = (key: string) => {
+    const entry = projectLabelMap[key]
+    if (!entry) return key
+    return locale === "am" ? entry.am : entry.en
+  }
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Main</SidebarGroupLabel>
+      <SidebarGroupLabel>{L("Main", "ዋና")}</SidebarGroupLabel>
       <SidebarMenu>
         {projects.map((item) => {
           const isActive = pathname === item.url
@@ -56,7 +76,7 @@ export function NavProjects({
                   }}
                 >
                   <item.icon />
-                  <span>{item.name}</span>
+                  <span>{t(item.name)}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

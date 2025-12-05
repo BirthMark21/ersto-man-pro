@@ -437,7 +437,7 @@ export default function StockCategoriesPage() {
                       setNewCategory({ ...newCategory, name: e.target.value })
                     }
                     required
-                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                   />
                 </div>
                 <div>
@@ -452,7 +452,7 @@ export default function StockCategoriesPage() {
                       })
                     }
                     required
-                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                   />
                 </div>
                 <div className="flex items-center space-x-2">
@@ -478,7 +478,7 @@ export default function StockCategoriesPage() {
                           .map((tag) => tag.trim()),
                       })
                     }
-                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                   />
                 </div>
               </div>
@@ -513,7 +513,7 @@ export default function StockCategoriesPage() {
                       })
                     }
                     required
-                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                   />
                 </div>
                 <div>
@@ -528,7 +528,7 @@ export default function StockCategoriesPage() {
                       })
                     }
                     required
-                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                   />
                 </div>
                 <div className="flex items-center space-x-2">
@@ -557,7 +557,7 @@ export default function StockCategoriesPage() {
                           .map((tag) => tag.trim()),
                       })
                     }
-                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white/70"
+                    className="bg-[#662b9e] border-[#932b9e] text-white placeholder:text-white"
                   />
                 </div>
               </div>

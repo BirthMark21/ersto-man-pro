@@ -29,7 +29,10 @@ const OrderItemSchema = z.object({
 export const TableOrderSchema = z.object({
   _id: z.string().optional(),  // Make _id optional
   orderNumber: z.string().min(1, "Order number is required"),
-  tableNumber: z.string().min(1, "Table number is required"),
+  tableNumber: z.string().optional(),  // Make tableNumber optional for Telegram orders
+  customerId: z.string().optional(),  // Add customerId for Telegram bot orders
+  phoneNumber: z.string().optional(),  // Add phoneNumber for Telegram bot orders
+  telegramId: z.string().optional(),  // Add telegramId for Telegram bot orders
   waiterId: z.string().min(1, "Waiter ID is required"),
   numberOfGuests: z.number().min(1, "Number of guests must be at least 1"),
   items: z.array(OrderItemSchema).min(1, "At least one item is required"),
@@ -38,7 +41,7 @@ export const TableOrderSchema = z.object({
   discount: z.number().min(0, "Discount must be non-negative").default(0),
   tax: z.number().min(0, "Tax must be non-negative"),
   finalAmount: z.number().min(0, "Final amount must be non-negative"),
-  paymentMethod: z.enum(["CASH", "CARD", "MOBILE_PAYMENT"]),
+  paymentMethod: z.enum(["CASH", "CARD", "MOBILE_PAYMENT", "CBE", "CBE_BIRR", "TELEBIRR", "AWASH_BANK", "ABYSSINIA_BANK", "ENAT_BANK", "M_PESA"]),
   specialRequirements: z.string().optional(),
   isActive: z.boolean().default(true),
   createdAt: z.date().default(() => new Date()),
